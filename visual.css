@@ -769,3 +769,15 @@ body:not(.light-mode) .segmented-control-mini {
   border-color: #303030;
 }
 
+
+
+/* ============================================================
+   v8.3 · Login unico: sempre o layout do celular em pe.
+   O painel com imagem/textos (.login-story) que aparecia no PC e com
+   o celular deitado foi removido — computador, tablet e celular
+   deitado mostram so o cartao de login centralizado.
+   (margin:auto centraliza sem cortar o topo quando a altura e pequena.)
+   ============================================================ */
+.login-story { display: none !important; }
+.login-screen { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 28px 20px; gap: 0; background: radial-gradient(ellipse at 50% -10%,rgba(96,152,255,.13),transparent 60%),var(--bg); }
+.login-container { max-width: 350px; width: 100%; margin-top: auto; margin-bottom: auto; }

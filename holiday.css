@@ -1,0 +1,61 @@
+/* EVOLUTION · Natal e Virada — so aparencia. Todo movimento vem do js/holiday.js
+   (requestAnimationFrame), porque o iPhone congela @keyframes no Modo de Pouca Energia. */
+
+/* Neve: acima do conteudo e do cabecalho, abaixo de modais (1000) */
+.evo-snow { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
+
+/* Na tela de login (z-index 1000) a neve e o treno ficam por cima dela */
+.evo-snow.evo-login-layer { z-index: 1001; }
+.evo-sleigh.evo-login-layer { z-index: 1002; }
+.login-screen > .evo-garland { position: absolute; top: max(0px, env(safe-area-inset-top)); bottom: auto; }
+.login-screen .evo-santa-hat { width: 34px; top: -17px; right: -12px; z-index: 2; }
+.evo-chip-login { margin: 4px auto 14px; justify-content: center; text-align: left; max-width: 340px; }
+
+/* Treno */
+.evo-sleigh { position: fixed; left: 0; top: 0; z-index: 901; pointer-events: none; color: #e6c47e; filter: drop-shadow(0 0 6px rgba(241, 211, 140, .45)); will-change: transform, opacity; }
+.evo-sleigh svg { display: block; width: 100%; height: auto; overflow: visible; }
+.evo-sleigh.gallop .leg-a { transform: translateX(2px) skewX(-14deg); transform-box: fill-box; transform-origin: top; }
+body.light-mode .evo-sleigh { color: #9c7a34; filter: drop-shadow(0 0 4px rgba(156, 122, 52, .35)); }
+
+/* Varal de luzes sob o cabecalho */
+.app-header { position: relative; }
+.evo-garland { position: absolute; left: 0; right: 0; bottom: -9px; height: 14px; pointer-events: none; z-index: 2; }
+.evo-garland-wire { position: absolute; inset: 0 0 auto 0; width: 100%; height: 8px; }
+.evo-garland-wire path { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: .6; vector-effect: non-scaling-stroke; }
+body.light-mode .evo-garland-wire path { stroke: rgba(22, 48, 56, .28); }
+.evo-garland i { position: absolute; top: 4px; width: 5px; height: 8px; margin-left: -2.5px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: var(--c); opacity: .28; }
+.evo-garland i.on { opacity: 1; box-shadow: 0 0 6px 1px var(--c), 0 0 14px 2px color-mix(in srgb, var(--c) 45%, transparent); }
+
+/* Gorro no "E" da marca */
+.brand-symbol, .app-header .avatar { position: relative; overflow: visible; }
+.app-header .avatar .evo-santa-hat { width: 24px; top: -12px; right: -8px; }
+.evo-santa-hat { position: absolute; width: 26px; top: -13px; right: -9px; transform: rotate(18deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.evo-santa-hat svg { display: block; width: 100%; height: auto; }
+
+/* Saudacao e contagem regressiva no topo do painel */
+.evo-holiday-chip, .evo-countdown { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 7px 13px; border-radius: 999px; font-size: .78rem; line-height: 1.35; color: var(--text); background: linear-gradient(120deg, rgba(200, 50, 60, .16), rgba(216, 189, 131, .14)); border: 1px solid rgba(216, 189, 131, .35); }
+.evo-holiday-chip b { color: var(--accent); font-weight: 700; }
+.evo-chip-star { color: #f1d38c; font-size: .9rem; }
+.evo-countdown { background: linear-gradient(120deg, rgba(134, 165, 220, .16), rgba(216, 189, 131, .16)); }
+.evo-countdown .evo-cd-label { color: var(--text-secondary); }
+.evo-countdown .evo-cd-time { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .95rem; color: var(--accent); letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+.evo-countdown strong { color: var(--text); }
+
+/* Virada de ano */
+.evo-ny { position: fixed; inset: 0; z-index: 200001; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(ellipse at 50% 30%, #1a2236 0%, #0b0e16 60%, #07090e 100%); }
+.evo-ny-fw { position: absolute; inset: 0; pointer-events: none; }
+.evo-ny-card { position: relative; width: 100%; max-width: 380px; text-align: center; padding: 30px 26px 22px; border-radius: 26px; background: rgba(16, 20, 30, .72); border: 1px solid rgba(241, 211, 140, .35); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 60px rgba(241, 211, 140, .12), inset 0 1px 0 rgba(255, 255, 255, .06); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #eef3fc; font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif; }
+.evo-ny-years { display: flex; align-items: baseline; justify-content: center; gap: 12px; font-family: 'Sora', 'Inter', sans-serif; font-weight: 600; letter-spacing: -.04em; }
+.evo-ny-years span:first-child { font-size: 1.15rem; color: rgba(238, 243, 252, .45); text-decoration: line-through; text-decoration-color: rgba(241, 211, 140, .5); }
+.evo-ny-years i { font-style: normal; color: rgba(241, 211, 140, .7); }
+.evo-ny-new { font-size: 3.4rem; line-height: 1; background: linear-gradient(120deg, #ffe9b8, #d8bd83 45%, #b8964f); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.evo-ny-card h2 { margin: 14px 0 8px; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.45rem; font-weight: 600; letter-spacing: -.03em; }
+.evo-ny-card p { margin: 0 0 12px; font-size: .9rem; line-height: 1.55; color: rgba(238, 243, 252, .78); }
+.evo-ny-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.evo-ny-stats div { padding: 10px 8px; border-radius: 14px; background: rgba(134, 165, 220, .1); border: 1px solid rgba(134, 165, 220, .22); }
+.evo-ny-stats b { display: block; font-size: 1.35rem; font-weight: 700; color: #f1d38c; font-variant-numeric: tabular-nums; }
+.evo-ny-stats span { font-size: .7rem; text-transform: uppercase; letter-spacing: .5px; color: rgba(238, 243, 252, .6); }
+.evo-ny-card .evo-ny-wish { color: #eef3fc; font-weight: 500; }
+.evo-ny-btn { width: 100%; margin-top: 6px; padding: 14px 18px; border: 0; border-radius: 14px; font: 700 .98rem 'Inter', sans-serif; color: #1a1408; background: linear-gradient(120deg, #ffe2a6, #d8bd83 55%, #c2a05c); box-shadow: 0 8px 26px rgba(216, 189, 131, .35); cursor: pointer; }
+.evo-ny-btn:active { transform: scale(.98); }
+.evo-ny-sign { margin-top: 14px; font-size: .7rem; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(238, 243, 252, .42); }

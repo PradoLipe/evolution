@@ -157,6 +157,9 @@
             // da frente. O app abre no topo, normalmente. O atraso da ao layout
             // do mainApp tempo de assentar antes da medicao.
             setTimeout(() => { try { window.EvoFooterVoyage?.presentOnLogin(); } catch (e) {} }, 400);
+
+            // v8.3: Natal em dezembro e mensagem da virada (js/holiday.js)
+            try { if (typeof this.applyHoliday === 'function') this.applyHoliday(); } catch (e) {}
         };
 
         // ============================================
@@ -384,9 +387,17 @@
             // Restricao VIP: nao-VIP ve apenas ultimos 15 dias
             const allEntries = this.getVisibleEntries();
 
+            // v8.3: ciclo anual. A partir de 2027 cada ano e uma nova jornada — ao
+            // escolher um ano no seletor de periodo, o "Todos" (e todos os cards)
+            // passa a somar so os registros daquele ano, comecando do zero.
+            // 2026 e anteriores continuam juntos no ciclo antigo, exatamente como
+            // eram antes desta versao. Nenhum registro e apagado: o Historico
+            // segue mostrando tudo.
+            const cycleYear = this.getDashboardCycleYear(monthVal);
+
             let filtered = [];
             if (mode === 'all') {
-                filtered = allEntries;
+                filtered = allEntries.filter(e => this.isEntryInDashboardCycle(e, cycleYear));
             } else if (mode === 'month' && monthVal) {
                 filtered = allEntries.filter(e => {
                     if (!e.data) return false;
@@ -418,7 +429,35 @@
             document.getElementById('countPend').textContent = `${cp} serviço${cp !== 1 ? 's' : ''}`;
             document.getElementById('countPago').textContent = `${cpg} serviço${cpg !== 1 ? 's' : ''}`;
 
+            const brutoMeta = document.querySelector('#cardBruto .stat-meta');
+            if (brutoMeta) {
+                brutoMeta.textContent = (mode === 'all' && cycleYear >= FIRST_ANNUAL_CYCLE_YEAR)
+                    ? `Acumulado ${cycleYear}`
+                    : 'Acumulado';
+            }
+
             this.updateMetaProgress();
+        };
+
+        // v8.3: primeiro ano que abre um ciclo proprio no painel.
+        const FIRST_ANNUAL_CYCLE_YEAR = 2027;
+
+        // Ano do ciclo = ano escolhido no seletor de periodo (ou o ultimo usado,
+        // ou o ano atual em Manaus).
+        EvolutionApp.prototype.getDashboardCycleYear = function(monthVal) {
+            const source = monthVal || this.selectedMonth || getCurrentMonthStringManaus();
+            const year = parseInt(String(source).slice(0, 4), 10);
+            if (Number.isFinite(year) && year > 1900) return year;
+            return parseInt(getCurrentMonthStringManaus().slice(0, 4), 10);
+        };
+
+        EvolutionApp.prototype.isEntryInDashboardCycle = function(entry, cycleYear) {
+            const entryYear = parseInt(String(entry?.data || '').slice(0, 4), 10);
+            if (cycleYear < FIRST_ANNUAL_CYCLE_YEAR) {
+                // Ciclo antigo: tudo ate 2026 (registro sem data continua contando, como antes).
+                return !Number.isFinite(entryYear) || entryYear < FIRST_ANNUAL_CYCLE_YEAR;
+            }
+            return entryYear === cycleYear;
         };
 
         // ============================================
@@ -1904,8 +1943,17 @@ Liquido: ${this.formatMoney(e.liquido)}`;
                 const distance = 100 + Math.random() * 300;
                 firework.style.setProperty('--fx', `${Math.cos(angle) * distance}px`);
                 firework.style.setProperty('--fy', `${Math.sin(angle) * distance}px`);
-                firework.style.animationDelay = Math.random() * 0.5 + 's';
+                const fwDelay = Math.random() * 0.5;
+                firework.style.animationDelay = fwDelay + 's';
                 overlay.appendChild(firework);
+                // v8.3: movido por rAF (sobrevive ao Modo de Pouca Energia do iPhone)
+                if (window.EvoRaf) window.EvoRaf.play(firework, {
+                    duration: 2500, delay: fwDelay * 1000, easing: 'ease-out',
+                    frames: [
+                        { at: 0, x: 0, y: 0, s: 1, o: 1 },
+                        { at: 1, x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, s: 0, o: 0 }
+                    ]
+                });
             }
             setTimeout(() => { if (container) container.innerHTML = ''; }, 3000);
 
@@ -1964,6 +2012,15 @@ Liquido: ${this.formatMoney(e.liquido)}`;
                 particle.style.setProperty('--ty', `${(Math.random() - 1) * window.innerHeight * 0.8}px`);
                 particle.style.setProperty('--rot', `${(Math.random() - 0.5) * 720}deg`);
                 document.body.appendChild(particle);
+                // v8.3: movido por rAF (sobrevive ao Modo de Pouca Energia do iPhone)
+                if (window.EvoRaf) window.EvoRaf.play(particle, {
+                    duration: 1000, easing: 'ease-out',
+                    frames: [
+                        { at: 0,   x: 0, y: 0, s: 0.5, r: 0, o: 0 },
+                        { at: 0.1, x: 0, y: 0, s: 1, r: 0, o: 1 },
+                        { at: 1,   x: parseFloat(particle.style.getPropertyValue('--tx')) || 0, y: parseFloat(particle.style.getPropertyValue('--ty')) || 0, s: 1.2, r: parseFloat(particle.style.getPropertyValue('--rot')) || 0, o: 0 }
+                    ]
+                });
                 setTimeout(() => particle.remove(), 1000);
             }
 
@@ -1973,6 +2030,7 @@ Liquido: ${this.formatMoney(e.liquido)}`;
             floatEl.style.left = '50%';
             floatEl.style.top = '50%';
             document.body.appendChild(floatEl);
+            if (window.EvoRaf) window.EvoRaf.play(floatEl, window.EvoRaf.FLOAT_UP); // v8.3
             setTimeout(() => floatEl.remove(), 1500);
         };
 

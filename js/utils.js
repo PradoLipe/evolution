@@ -1058,6 +1058,7 @@
                 this.loadPendingUsers();
                 this.renderUserList();
                 this.renderPhotoImportAdmin();
+                try { if (typeof this.renderHolidayAdmin === 'function') this.renderHolidayAdmin(); } catch (e) {} // v8.3
             }
             // FIX: Sempre abre configModal com metaEditor recolhido (estado limpo)
             if (id === 'configModal') {
@@ -1215,6 +1216,7 @@
         // ============================================
         EvolutionApp.prototype.logout = function() {
             if (window.TurtleBlock) window.TurtleBlock.hide();
+            try { if (typeof this.stopHoliday === 'function') this.stopHoliday(); } catch (e) {} // v8.3
             // FIX 5: se o usuario sair dentro dos 5s do "Desfazer", confirma a exclusao
             // pendente antes de limpar a sessao — senao ela nunca era enfileirada para o
             // Firebase e o registro voltava em outro aparelho.

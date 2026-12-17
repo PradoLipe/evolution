@@ -36,8 +36,9 @@
             };
 
             // ---------- Tela de login: alternar PIN / ID + senha ----------
+            // v8.3: o PIN foi aposentado na tela de login — sempre ID e senha.
             EvolutionApp.prototype.getPreferredLoginMethod = function() {
-                return safeStorage.getItem(LOGIN_METHOD_KEY) === 'id' ? 'id' : 'pin';
+                return 'id';
             };
 
             EvolutionApp.prototype.setPreferredLoginMethod = function(method) {
@@ -64,7 +65,7 @@
             };
 
             EvolutionApp.prototype.toggleLoginMethod = function() {
-                this.setLoginMethod(this.loginMethod === 'id' ? 'pin' : 'id', true);
+                this.setLoginMethod('id', true); // v8.3: sem volta para o PIN
             };
 
             EvolutionApp.prototype.initCredentialLogin = function() {

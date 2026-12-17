@@ -415,6 +415,8 @@
                 }
                 const settings = doc.exists ? doc.data() : {};
                 this.setPhotoImportSettings(settings.photoImportSettings);
+                // v8.3: Natal / Virada (configuracao global do ADM)
+                try { if (typeof this.setHolidaySettings === 'function') this.setHolidaySettings(settings.holidaySettings); } catch (_) {}
                 if (settings.portSettings) {
                     this.portSettings = { ...DEFAULT_PORT_SETTINGS, ...settings.portSettings };
                     safeStorage.setItem('evo_port_settings_v1', JSON.stringify(this.portSettings));

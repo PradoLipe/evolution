@@ -577,3 +577,116 @@
             if ((tries || 0) < 40) setTimeout(() => autoStart((tries || 0) + 1), 700);
         })(0);
     })();
+
+    // ============================================
+    // v8.3 · EvoRaf — animacoes de recompensa movidas por requestAnimationFrame
+    // ============================================
+    // No Modo de Pouca Energia do iPhone o Safari congela as animacoes CSS
+    // (@keyframes): as moedas, o cartao que voa ate o Historico, o "+R$" e os
+    // confetes da meta apareciam parados e sumiam quando o setTimeout de limpeza
+    // removia o elemento. O mesmo acontece no Android com "Remover animacoes" /
+    // economia de bateria agressiva (o visual.css zera as duracoes nesse caso).
+    // O rAF continua rodando nesses modos (so cai para ~30fps) — e a mesma
+    // solucao ja usada no navio do rodape desde a v5.61.
+    //
+    // Uso: EvoRaf.play(el, { duration, delay, easing, prefix, frames })
+    //   frames: [{ at: 0..1, x, y, s, r, o }]  (cada quadro pode trazer so parte
+    //   das propriedades; cada uma e interpolada entre os quadros que a definem,
+    //   como no CSS). x/y em px, r em graus, s escala, o opacidade.
+    // Qualquer erro aqui e engolido: animacao nunca pode quebrar o app.
+    (function evoRaf() {
+        function bezier(x1, y1, x2, y2) {
+            const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+            const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+            const sx = t => ((ax * t + bx) * t + cx) * t;
+            const sy = t => ((ay * t + by) * t + cy) * t;
+            const dx = t => (3 * ax * t + 2 * bx) * t + cx;
+            return function (x) {
+                if (x <= 0) return 0;
+                if (x >= 1) return 1;
+                let t = x;
+                for (let i = 0; i < 8; i++) {
+                    const err = sx(t) - x;
+                    if (Math.abs(err) < 1e-5) break;
+                    const d = dx(t);
+                    if (Math.abs(d) < 1e-6) break;
+                    t -= err / d;
+                }
+                if (t < 0 || t > 1) { // fallback por bissecao
+                    let lo = 0, hi = 1; t = x;
+                    for (let i = 0; i < 20; i++) { if (sx(t) < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+                }
+                return sy(t);
+            };
+        }
+        const EASE = {
+            'ease-out': bezier(0, 0, 0.58, 1),
+            'linear': t => t
+        };
+        const DEFAULTS = { x: 0, y: 0, s: 1, r: 0, o: 1 };
+        const PROPS = ['x', 'y', 's', 'r', 'o'];
+
+        function valueAt(frames, prop, p, ease) {
+            let prev = null, next = null;
+            for (let i = 0; i < frames.length; i++) {
+                const f = frames[i];
+                if (f[prop] === undefined) continue;
+                if (f.at <= p) prev = f;
+                if (f.at >= p) { next = f; break; }
+            }
+            if (!prev && !next) return DEFAULTS[prop];
+            // Antes do primeiro quadro que define a propriedade, parte do valor
+            // neutro (como o CSS faz com o estado base do elemento).
+            if (!prev) prev = { at: 0, [prop]: DEFAULTS[prop] };
+            if (!next || next === prev || next.at === prev.at) return prev[prop];
+            const local = (p - prev.at) / (next.at - prev.at);
+            return prev[prop] + (next[prop] - prev[prop]) * ease(local);
+        }
+
+        function apply(el, frames, p, ease, prefix) {
+            const v = {};
+            PROPS.forEach(k => { v[k] = valueAt(frames, k, p, ease); });
+            el.style.transform = prefix + 'translate(' + v.x + 'px,' + v.y + 'px) scale(' + v.s + ') rotate(' + v.r + 'deg)';
+            el.style.opacity = String(Math.max(0, Math.min(1, v.o)));
+        }
+
+        function play(el, opt) {
+            try {
+                if (!el || !opt || !Array.isArray(opt.frames) || typeof requestAnimationFrame !== 'function') return;
+                const frames = opt.frames.slice().sort((a, b) => a.at - b.at);
+                const duration = Math.max(1, opt.duration || 1000);
+                const delay = Math.max(0, opt.delay || 0);
+                const ease = typeof opt.easing === 'function' ? opt.easing : (EASE[opt.easing] || EASE['ease-out']);
+                const prefix = opt.prefix ? opt.prefix + ' ' : '';
+
+                // Desliga o @keyframes deste elemento e pinta o quadro inicial ja,
+                // para nao "piscar" no estado base antes do primeiro frame.
+                el.style.animation = 'none';
+                apply(el, frames, 0, ease, prefix);
+
+                let start = 0;
+                const step = ts => {
+                    if (!el.isConnected) return; // elemento ja removido pelo timer de limpeza
+                    if (!start) start = ts;
+                    const t = ts - start - delay;
+                    const p = t <= 0 ? 0 : Math.min(1, t / duration);
+                    apply(el, frames, p, ease, prefix);
+                    if (p < 1) requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+            } catch (e) { /* silencioso de proposito */ }
+        }
+
+        // "+ R$ X,XX" subindo e sumindo (equivale ao @keyframes floatUpFade).
+        const FLOAT_UP = {
+            duration: 1500, easing: 'ease-out', prefix: 'translate(-50%, 0)',
+            frames: [
+                { at: 0,   y: 0,    s: 0.5, o: 0 },
+                { at: 0.2, y: -40,  s: 1.1, o: 1 },
+                { at: 0.8, o: 1 },
+                { at: 1,   y: -150, s: 1,   o: 0 }
+            ]
+        };
+
+        window.EvoRaf = { play, bezier, FLOAT_UP };
+    })();

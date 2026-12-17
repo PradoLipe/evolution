@@ -419,6 +419,16 @@
             fly.style.setProperty('--dx', (targetX - startX) + 'px');
             fly.style.setProperty('--dy', (targetY - startY) + 'px');
             document.body.appendChild(fly);
+            // v8.3: movido por rAF (sobrevive ao Modo de Pouca Energia do iPhone)
+            if (window.EvoRaf) window.EvoRaf.play(fly, {
+                duration: 1050, easing: window.EvoRaf.bezier(0.55, 0, 0.35, 1), prefix: 'translate(-50%, -50%)',
+                frames: [
+                    { at: 0,    x: 0, y: 0, s: 0.6, o: 0 },
+                    { at: 0.16, x: 0, y: -26, s: 1.08, o: 1 },
+                    { at: 0.72, o: 1 },
+                    { at: 1,    x: targetX - startX, y: targetY - startY, s: 0.26, o: 0 }
+                ]
+            });
             setTimeout(() => { if (fly.parentNode) fly.parentNode.removeChild(fly); }, 1200);
 
             // Pulso de "pouso" no Historico, sincronizado com a chegada do cartao.
@@ -450,8 +460,21 @@
                 p.style.setProperty('--ty', ty + 'px');
                 p.style.setProperty('--rot', `${(Math.random() - 0.5) * 720}deg`);
                 p.style.fontSize = (18 + Math.random() * 18) + 'px';
-                p.style.animationDelay = (Math.random() * 0.12) + 's';
+                const coinDelay = Math.random() * 0.12;
+                p.style.animationDelay = coinDelay + 's';
                 document.body.appendChild(p);
+                // v8.3: movido por rAF (sobrevive ao Modo de Pouca Energia do iPhone)
+                if (window.EvoRaf) {
+                    const rot = parseFloat(p.style.getPropertyValue('--rot')) || 0;
+                    window.EvoRaf.play(p, {
+                        duration: 1150, delay: coinDelay * 1000, easing: window.EvoRaf.bezier(0.15, 0.6, 0.25, 1), prefix: 'translate(-50%, -50%)',
+                        frames: [
+                            { at: 0,    x: 0, y: 0, s: 0.2, r: 0, o: 0 },
+                            { at: 0.12, x: 0, y: 0, s: 1.2, r: 0, o: 1 },
+                            { at: 1,    x: tx, y: ty, s: 0.85, r: rot, o: 0 }
+                        ]
+                    });
+                }
                 setTimeout(() => { if (p.parentNode) p.parentNode.removeChild(p); }, 1400);
             }
         };
@@ -466,6 +489,7 @@
             el.style.left = cx + 'px';
             el.style.top = cy + 'px';
             document.body.appendChild(el);
+            if (window.EvoRaf) window.EvoRaf.play(el, window.EvoRaf.FLOAT_UP); // v8.3
             setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1600);
         };
 
