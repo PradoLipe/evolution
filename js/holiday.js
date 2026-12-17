@@ -8,6 +8,7 @@
 //   - Neve continua (canvas fixo, sem bloquear toques) — v8.4: flocos e
 //     cristais novos, legiveis tambem no tema claro, com vento suave
 //   - v8.4: neve acumulada no topo do card com a foto
+//   - v8.5: Papai Noel animado sobre o card Total liquido (js/santa.js)
 //   - Treno do Papai Noel cruzando o ceu de tempos em tempos
 //   - Varal de luzinhas sob o cabecalho + gorro no "E" da marca
 //   - Saudacao de boas festas no topo do painel
@@ -77,7 +78,7 @@
     const xmas = {
         on: false, canvas: null, ctx: null, flakes: [], sparks: [], rafId: null, last: 0,
         sleigh: null, sleighState: null, sleighTimer: null, garland: null, garlandTimer: null,
-        greeting: null, hats: [], snowcap: null, mode: 'app', dpr: 1, w: 0, h: 0, sprites: null,
+        greeting: null, hats: [], snowcap: null, santa: null, mode: 'app', dpr: 1, w: 0, h: 0, sprites: null,
         onResize: null, onVis: null
     };
 
@@ -377,6 +378,16 @@
         xmas.snowcap = el;
     }
 
+    // ---- Papai Noel sobre o card "Total liquido" (v8.5, js/santa.js) ----
+    function addSanta() {
+        if (xmas.mode !== 'app' || !window.EvoSanta) return;
+        const card = document.getElementById('cardLiquido');
+        const grid = card && card.parentElement;
+        if (!card || !grid) return;
+        grid.classList.add('es-layer');
+        xmas.santa = window.EvoSanta.create({ host: card, layer: grid, target: document.getElementById('dashLiq') });
+    }
+
     // ---- saudacao ----
     function addGreeting(name) {
         const login = xmas.mode === 'login';
@@ -425,6 +436,7 @@
             buildGarland();
             addHat();
             addSnowcap();
+            addSanta();
             if (opts.greeting !== false) addGreeting(opts.userName);
             xmas.last = 0;
             xmas.rafId = raf(drawFrame);
@@ -440,8 +452,9 @@
             clearInterval(xmas.garlandTimer);
             if (xmas.onResize) window.removeEventListener('resize', xmas.onResize);
             if (xmas.onVis) document.removeEventListener('visibilitychange', xmas.onVis);
+            if (xmas.santa) { try { xmas.santa.destroy(); } catch (e) { /* silencioso */ } }
             [xmas.canvas, xmas.sleigh, xmas.garland, xmas.greeting, xmas.snowcap].concat(xmas.hats || []).forEach(el => { if (el && el.parentNode) el.parentNode.removeChild(el); });
-            Object.assign(xmas, { canvas: null, sleigh: null, garland: null, hats: [], greeting: null, snowcap: null, sleighState: null, flakes: [], sparks: [] });
+            Object.assign(xmas, { canvas: null, sleigh: null, garland: null, hats: [], greeting: null, snowcap: null, santa: null, sleighState: null, flakes: [], sparks: [] });
         } catch (e) { /* silencioso */ }
     }
 

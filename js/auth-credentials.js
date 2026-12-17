@@ -273,6 +273,7 @@
                 if (this.isLoggingIn) return;
                 this.isLoggingIn = true;
                 if (btn) btn.disabled = true;
+                let loginOk = false;
 
                 try {
                     // SEGURANCA v7.6: um e-mail no campo de ID = tentativa de
@@ -284,8 +285,8 @@
                             this.showToast('ID ou senha incorretos', 'error');
                         } else {
                             this.offerSaveLoginCredential(String(idInput.value).trim(), password, 'Administrador');
+                            loginOk = true; // v8.5: senha so e limpa depois que a tela de login sai
                             if (passInput) {
-                                passInput.value = '';
                                 this.setPreferredLoginMethod('id');
                             }
                         }
@@ -382,7 +383,7 @@
 
                     LoginRateLimit.registerSuccess();
                     this.offerSaveLoginCredential(String(idInput?.value || '').trim() || loginId, password, user.name);
-                    if (passInput) passInput.value = '';
+                    loginOk = true; // v8.5: senha so e limpa depois que a tela de login sai
                     this.setPreferredLoginMethod('id');
 
                     // Sessao sem PIN: a restauracao usa o docId (checkSession/resumeSessionAfterFirebase)
@@ -407,7 +408,17 @@
                 } finally {
                     this.isLoggingIn = false;
                     if (btn) btn.disabled = false;
-                    if (passInput) passInput.value = '';
+                    // v8.5 (Xiaomi / Mi Browser / Samsung Internet / Firefox): esses
+                    // navegadores so oferecem "Salvar senha" quando veem o formulario
+                    // SAIR da tela ainda preenchido. Antes a senha era apagada antes
+                    // da tela de login sumir, e eles nunca ofereciam salvar — sem senha
+                    // salva, nao havia como entrar com a digital. Com login certo, a
+                    // senha so e apagada depois que a tela de login ja foi escondida.
+                    // Com erro, continua sendo apagada na hora, como sempre.
+                    if (passInput) {
+                        if (loginOk) setTimeout(() => { try { passInput.value = ''; } catch (e) {} }, 2500);
+                        else passInput.value = '';
+                    }
                 }
             };
 
