@@ -1,4 +1,6 @@
-// js/santa.js — EVOLUTION v8.5 · Papai Noel animado sobre o card "Total liquido"
+// js/santa.js — EVOLUTION v8.6 · Papai Noel no treno sobre o card "Total liquido"
+// v8.6: agora ele fica SENTADO dentro de um treno apoiado na beirada do card
+// (antes as pernas soltas nao davam a ideia de que ele estava sentado).
 // Ligado/desligado pelo js/holiday.js junto com o tema de Natal (so em dezembro
 // e se a chave de Natal do painel ADM estiver ligada).
 // Tudo por requestAnimationFrame (sobrevive ao Modo de Pouca Energia do iPhone).
@@ -25,13 +27,19 @@
   <linearGradient id="esSack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c99257"/><stop offset=".6" stop-color="#9a6533"/><stop offset="1" stop-color="#734520"/></linearGradient>
   <linearGradient id="esBoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3335"/><stop offset="1" stop-color="#151214"/></linearGradient>
   <radialGradient id="esGold" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#f2c84b"/><stop offset="1" stop-color="#b98a1c"/></radialGradient>
+  <linearGradient id="esSled" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2404b"/><stop offset=".55" stop-color="#b8222e"/><stop offset="1" stop-color="#7f1520"/></linearGradient>
+  <linearGradient id="esRunner" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b98a1c"/><stop offset=".5" stop-color="#f6d46a"/><stop offset="1" stop-color="#b98a1c"/></linearGradient>
+  <clipPath id="esSeatClip"><rect x="-60" y="-200" width="300" height="310"/></clipPath>
   <clipPath id="esCoatClip"><ellipse cx="80" cy="99" rx="28" ry="26"/></clipPath>
 </defs>
 
-<ellipse class="es-shadow" cx="62" cy="121" rx="52" ry="3.2" fill="rgba(0,0,0,.22)"/>
+<ellipse class="es-shadow" cx="80" cy="121.5" rx="70" ry="3.2" fill="rgba(0,0,0,.22)"/>
+<g class="es-all">
+<!-- tudo que fica "dentro" do treno e cortado na altura do assento -->
+<g clip-path="url(#esSeatClip)">
 
 <!-- saco: boca (interior) e dinheiro aparecendo — ficam ATRAS do braco -->
-<g class="es-sack-back">
+<g transform="translate(40 112) scale(.72) translate(-40 -112)"><g class="es-sack-back">
   <ellipse cx="33" cy="82.5" rx="16" ry="4.2" fill="#4a2a10"/>
   <g class="es-peek">
     <rect x="22" y="72" width="18" height="10" rx="1.5" fill="#4fb36f" stroke="#2f7d4a" stroke-width=".8" transform="rotate(-20 31 77)"/>
@@ -39,13 +47,7 @@
     <circle cx="24" cy="81" r="4.2" fill="url(#esGold)" stroke="#a87b16" stroke-width=".7"/>
     <circle cx="41" cy="81.5" r="4.2" fill="url(#esGold)" stroke="#a87b16" stroke-width=".7"/>
   </g>
-</g>
-
-<!-- pernas (atras do casaco) -->
-<g class="es-legs">
-  <g class="es-leg es-leg-l"><rect class="es-pant" x="63" y="114" width="15" height="16" rx="7" fill="url(#esSleeve)"/><g class="es-boot"><rect x="61" y="0" width="16" height="5" rx="2.5" fill="url(#esFur)"/><path d="M60 5 h17 v6 c0 3 -2 4 -5 4 h-14 c-4 0 -5 -2 -4 -4 z" fill="url(#esBoot)"/></g></g>
-  <g class="es-leg es-leg-r"><rect class="es-pant" x="84" y="114" width="15" height="16" rx="7" fill="url(#esSleeve)"/><g class="es-boot"><rect x="83" y="0" width="16" height="5" rx="2.5" fill="url(#esFur)"/><path d="M83 5 h17 v6 c1 2 0 4 -4 4 h-14 c-3 0 -5 -1 -5 -4 z" fill="url(#esBoot)"/></g></g>
-</g>
+</g></g>
 
 <g class="es-body">
   <!-- braco esquerdo (do lado do saco) — atras do casaco -->
@@ -109,7 +111,7 @@
 </g>
 
 <!-- saco: frente — fica NA FRENTE do braco, entao a mao some dentro dele -->
-<g class="es-sack">
+<g transform="translate(40 112) scale(.72) translate(-40 -112)"><g class="es-sack">
   <path d="M10 120 C2 104 5 89 17 83 C24 87.5 42 87.5 49 83 C61 89 62 104 54 120 Z" fill="url(#esSack)"/>
   <path d="M15 112 C12 101 14 93 20 89" stroke="rgba(255,235,200,.25)" stroke-width="3" fill="none" stroke-linecap="round"/>
   <path d="M12 116 C20 118 44 118 52 116" stroke="#5f3818" stroke-width="1" stroke-dasharray="2.5 2" fill="none"/>
@@ -119,13 +121,47 @@
     <circle r="8.5" fill="#f4e3c2" stroke="#7a4a1e" stroke-width="1"/>
     <text y="3.2" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="8.5" font-weight="800" fill="#2f8a50">R$</text>
   </g>
-</g>
+</g></g>
 
 <!-- braco direito (o que acena) — na frente -->
 <g class="es-arm es-arm-r">
   <rect x="-6" y="-3" width="12" height="25" rx="6" fill="url(#esSleeve)"/>
   <rect x="-7" y="17" width="14" height="6" rx="3" fill="url(#esFur)"/>
   <g class="es-mitt"><ellipse cx="0" cy="27" rx="6" ry="6.4" fill="#1f6b43"/><ellipse cx="5" cy="24.5" rx="2.4" ry="3.4" fill="#1f6b43" transform="rotate(25 5 24.5)"/><ellipse cx="1.5" cy="25" rx="2.5" ry="2" fill="rgba(255,255,255,.18)"/></g>
+</g>
+
+</g>
+
+<!-- treno: fica NA FRENTE do corpo — o Papai Noel aparece sentado dentro dele -->
+<g class="es-sled">
+  <!-- esquis e suportes, apoiados na beirada do card (y = 120) -->
+  <path d="M30 112 L28 119 M66 112 L66 119 M102 112 L104 119" stroke="url(#esRunner)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M20 119.6 L120 119.6 C129 119.6 134 114.5 133 109 C132 104.5 128 104.5 127.5 108" stroke="url(#esRunner)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- caixa do treno (baixa e curta) -->
+  <path d="M18 97 L110 97 C119 97 124 91.5 127 84.5 C129 79 134 76.5 137.5 79 C140.5 81.5 138.5 86 134.5 85 C133.5 97 128 108.5 117 112.5 L24 112.5 C20 112.5 18 110.5 18 107 Z" fill="url(#esSled)"/>
+  <path d="M18 97 L110 97 C119 97 124 91.5 127 84.5 C129 79 134 76.5 137.5 79 C140.5 81.5 138.5 86 134.5 85" stroke="url(#esRunner)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 108.5 L118 108.5" stroke="url(#esRunner)" stroke-width="1.3" stroke-linecap="round" opacity=".9"/>
+  <path d="M21 100.5 C46 101.6 86 101.6 114 99.6" stroke="rgba(255,255,255,.22)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <!-- azevinho -->
+  <g transform="translate(66 104) scale(.85)">
+    <ellipse cx="-4.5" cy="0" rx="4.6" ry="2.2" fill="#2f8a50" transform="rotate(-20 -4.5 0)"/>
+    <ellipse cx="4.5" cy="0" rx="4.6" ry="2.2" fill="#2f8a50" transform="rotate(20 4.5 0)"/>
+    <circle cx="-1.3" cy="-1.6" r="1.7" fill="#ff4b55"/><circle cx="1.6" cy="-1.2" r="1.7" fill="#e3333f"/><circle cx=".2" cy=".9" r="1.6" fill="#ff5a63"/>
+  </g>
+  <!-- sininho pendurado na ponta: balanca e "toca" -->
+  <g class="es-bell">
+    <path d="M134 85.5 L134 89" stroke="#b98a1c" stroke-width=".9"/>
+    <path d="M130.6 95 C130.6 90.5 132 88.6 134 88.6 C136 88.6 137.4 90.5 137.4 95 Z" fill="url(#esGold)" stroke="#a87b16" stroke-width=".5"/>
+    <circle cx="134" cy="95.6" r="1" fill="#a87b16"/>
+  </g>
+  <!-- neve acumulada -->
+  <g fill="#ffffff">
+    <path d="M21 97.4 q3.5 -3 7.5 -.5 q2.5 -2 6 0 Z"/>
+    <path d="M90 97.4 q4 -3.2 8 -.3 q3 -2.2 6.5 .2 Z"/>
+    <path d="M134 79.4 q3 -3.6 6.4 -.5 q-1.6 1.3 -3.2 1 q-1.6 .5 -3.2 -.5 Z"/>
+  </g>
+</g>
+</g>
 </g>
 </svg>`;
 
@@ -169,7 +205,7 @@
         const q = s => wrap.querySelector(s);
         const el = {
             body: q('.es-body'), head: q('.es-head'), armL: q('.es-arm-l'), armR: q('.es-arm-r'),
-            legL: q('.es-leg-l'), legR: q('.es-leg-r'), pom: q('.es-pom'), fan: q('.es-fan'),
+            all: q('.es-all'), bell: q('.es-bell'), pom: q('.es-pom'), fan: q('.es-fan'),
             eyesOpen: q('.es-eyes-open'), eyesHappy: q('.es-eyes-happy'), wink: q('.es-wink'), eyeR: q('.es-eye-r'), pupils: q('.es-pupils'),
             mouth: q('.es-mouth'), sack: q('.es-sack'), sackBack: q('.es-sack-back'), peek: q('.es-peek'), brow: q('.es-brow')
         };
@@ -184,15 +220,15 @@
             bubble.style.visibility = visible ? '' : 'hidden';
             if (!visible) return;
             const hr = host.getBoundingClientRect(), lr = layer.getBoundingClientRect();
-            S.W = clamp(hr.width * 0.74, 104, 150);
+            S.W = clamp(hr.width * 0.6, 90, 118);
             S.scale = S.W / 160;
             const H = 170 * S.scale;
-            S.x = hr.left - lr.left + hr.width * 0.60 - 80 * S.scale;
+            S.x = hr.left - lr.left + hr.width * 0.5 - 80 * S.scale;
             S.y = hr.top - lr.top - 120 * S.scale;
             wrap.style.width = S.W + 'px';
             wrap.style.height = H + 'px';
             wrap.style.transform = 'translate(' + S.x + 'px,' + S.y + 'px)';
-            bubble.style.transform = 'translate(' + (S.x + 58 * S.scale) + 'px,' + (S.y + 14 * S.scale) + 'px) translate(-100%,-100%)';
+            bubble.style.transform = 'translate(' + (S.x + 62 * S.scale) + 'px,' + (S.y + 50 * S.scale) + 'px) translate(-100%,-100%)';
         }
         place();
         const onResize = () => place();
@@ -203,17 +239,10 @@
         // coordenada do desenho -> camada
         const P = (px, py) => ({ x: S.x + px * S.scale, y: S.y + py * S.scale });
 
-        function setLeg(g, hipY, footY, swing, dir) {
-            const pant = g.querySelector('.es-pant'), boot = g.querySelector('.es-boot');
-            pant.setAttribute('y', hipY - 4);
-            pant.setAttribute('height', Math.max(8, footY - hipY + 2));
-            boot.setAttribute('transform', 'translate(' + (swing * dir) + ' ' + (footY - 2) + ') rotate(' + (swing * dir * 2.2) + ' ' + (dir < 0 ? 69 : 91) + ' 7)');
-        }
-
         // Arremesso: cedulas sobem e caem planando como papel; parte das moedas
         // faz um arco e "cai" dentro do valor do Total liquido (plim!).
         function toss() {
-            const h = P(30, 62);
+            const h = P(36, 84);
             const tgt = target ? (() => { const r = target.getBoundingClientRect(), lr = layer.getBoundingClientRect(); return { x: r.left - lr.left + Math.min(r.width, 90) * 0.55, y: r.top - lr.top + r.height * 0.5 }; })() : null;
             for (let i = 0; i < 18; i++) {
                 const kind = i % 6 === 0 ? 'spark' : (i % 3 === 0 ? 'bill' : 'coin');
@@ -236,6 +265,16 @@
             }
         }
 
+        function puff() {
+            for (let k = 0; k < 7; k++) {
+                const p0 = P(rand(30, 120), 119);
+                const d = document.createElement('div');
+                d.className = 'es-pt';
+                d.innerHTML = '<svg viewBox="0 0 10 10" width="7" height="7"><circle cx="5" cy="5" r="4" fill="#fff" opacity=".95"/></svg>';
+                fx.appendChild(d);
+                S.parts.push({ el: d, kind: 'spark', x: p0.x, y: p0.y, vx: rand(-45, 45), vy: rand(-60, -25), r: 0, spin: 0, sp: 0, life: 0, max: rand(0.45, 0.75) });
+            }
+        }
         function plink(x, y) {
             for (let k = 0; k < 3; k++) {
                 const d = sparkEl();
@@ -359,6 +398,8 @@
             const winkOn = M >= 4150 && M < 4850;
             const fanOn = M >= 3750 && M < 5000;
             if (M >= 5000 && !S.tossed) { S.tossed = true; toss(); }
+            if (M >= 7000 && !S.puffed) { S.puffed = true; puff(); }
+            if (M < 6000) S.puffed = false;
 
             // ---- risada ----
             const L = is('laugh') ? e : -1;
@@ -382,13 +423,14 @@
                 'translate(0 ' + bodyY.toFixed(2) + ') ' +
                 'translate(80 125) rotate(' + (-7 * lean).toFixed(2) + ') scale(' + (1 / squash * 0.02 + 0.98).toFixed(3) + ' ' + squash.toFixed(3) + ') translate(-80 -125)');
 
-            // pernas: sentado as canelas caem pela frente do card; em pe esticam
-            const sit = 1 - clamp(stand, 0, 1);
-            const hip = 118 - rise + dip * 3 + landing * 3;
-            const foot = 120 + 18 * sit;
-            const swing = sit * Math.sin(ts / 520) * 2.2;
-            setLeg(el.legL, hip, foot, swing, -1);
-            setLeg(el.legR, hip, foot, -swing, 1);
+            // treno: balanca de leve sobre os esquis; quica junto na risada e na
+            // volta para o assento depois de jogar o dinheiro
+            const rock = Math.sin(ts / 1400) * 0.9 + laughW * Math.sin(L / 1900 * Math.PI * 6) * 1.2;
+            const sledY = -laughBounce * 0.35 + landing * 1.2;
+            const ring = Math.max(laughW, landing, cheer, wave * 0.6);
+            const bellA = Math.sin(ts / 900) * 6 + ring * Math.sin(ts / 70) * 22;
+            el.bell.setAttribute('transform', 'rotate(' + bellA.toFixed(2) + ' 134 85.5)');
+            el.all.setAttribute('transform', 'translate(0 ' + sledY.toFixed(2) + ') rotate(' + rock.toFixed(2) + ' 80 120)');
 
             // cabeca
             const nod = Math.sin(ts / 1500) * 1.8 + laughW * Math.sin(L / 1900 * Math.PI * 6) * 3 + lookDown * 4;
@@ -458,6 +500,7 @@
         return {
             place,
             playMoney: () => { if (!(S.ev && S.ev.type === 'money')) startEvent('money', performance.now()); },
+            play: type => { if (DUR[type] && !(S.ev && S.ev.type === 'money')) startEvent(type, performance.now()); },
             destroy() {
                 S.on = false;
                 clearInterval(placeTimer);

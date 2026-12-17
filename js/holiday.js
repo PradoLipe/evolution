@@ -78,7 +78,7 @@
     const xmas = {
         on: false, canvas: null, ctx: null, flakes: [], sparks: [], rafId: null, last: 0,
         sleigh: null, sleighState: null, sleighTimer: null, garland: null, garlandTimer: null,
-        greeting: null, hats: [], snowcap: null, santa: null, mode: 'app', dpr: 1, w: 0, h: 0, sprites: null,
+        greeting: null, hats: [], snowcap: null, santa: null, santaPhase: true, mode: 'app', dpr: 1, w: 0, h: 0, sprites: null,
         onResize: null, onVis: null
     };
 
@@ -238,7 +238,7 @@
 
     // ---- treno ----
     function launchSleigh() {
-        if (!xmas.on || !xmas.sleigh || xmas.sleighState) return;
+        if (!xmas.on || !xmas.sleigh || xmas.sleighState || !xmas.santaPhase) return;
         const W = xmas.w || window.innerWidth;
         const H = xmas.h || window.innerHeight;
         const sw = Math.min(260, Math.max(160, W * 0.34));
@@ -290,7 +290,7 @@
     function scheduleSleigh(first) {
         clearTimeout(xmas.sleighTimer);
         xmas.sleighTimer = setTimeout(() => {
-            if (!xmas.on) return;
+            if (!xmas.on || !xmas.santaPhase) return;
             if (!document.hidden) launchSleigh();
             scheduleSleigh(false);
         }, first ? 3500 : rand(45000, 75000));
@@ -380,12 +380,39 @@
 
     // ---- Papai Noel sobre o card "Total liquido" (v8.5, js/santa.js) ----
     function addSanta() {
-        if (xmas.mode !== 'app' || !window.EvoSanta) return;
+        if (xmas.mode !== 'app' || !window.EvoSanta || xmas.santa || !xmas.santaPhase) return;
         const card = document.getElementById('cardLiquido');
         const grid = card && card.parentElement;
         if (!card || !grid) return;
         grid.classList.add('es-layer');
         xmas.santa = window.EvoSanta.create({ host: card, layer: grid, target: document.getElementById('dashLiq') });
+        // v8.6: com o Papai Noel na tela, os controles (Todos/Mensal e o mes)
+        // sobem por cima dele (holiday.css)
+        document.body.classList.add('evo-santa-on');
+    }
+    function removeSanta() {
+        if (xmas.santa) { try { xmas.santa.destroy(); } catch (e) { /* silencioso */ } }
+        xmas.santa = null;
+        document.body.classList.remove('evo-santa-on');
+    }
+
+    // v8.6: Papai Noel e treno so ate o dia 25. De 26 a 31 fica so a neve
+    // (e o resto da decoracao). Chamado a cada minuto pelo applyHoliday, entao
+    // a troca acontece sozinha na virada do dia 25 para o 26.
+    function setSantaPhase(on) {
+        on = on !== false;
+        if (xmas.santaPhase === on) return;
+        xmas.santaPhase = on;
+        if (!xmas.on) return;
+        if (on) {
+            addSanta();
+            scheduleSleigh(false);
+        } else {
+            removeSanta();
+            clearTimeout(xmas.sleighTimer);
+            xmas.sleighState = null;
+            if (xmas.sleigh) xmas.sleigh.style.display = 'none';
+        }
     }
 
     // ---- saudacao ----
@@ -409,9 +436,10 @@
         try {
             opts = opts || {};
             const mode = opts.mode === 'login' ? 'login' : 'app';
-            if (xmas.on && xmas.mode === mode) return;
+            if (xmas.on && xmas.mode === mode) { setSantaPhase(opts.santa); return; }
             if (xmas.on) stopChristmas();
             xmas.mode = mode;
+            xmas.santaPhase = opts.santa !== false;
             xmas.on = true;
             const layer = mode === 'login' ? ' evo-login-layer' : '';
             const c = document.createElement('canvas');
@@ -440,7 +468,7 @@
             if (opts.greeting !== false) addGreeting(opts.userName);
             xmas.last = 0;
             xmas.rafId = raf(drawFrame);
-            scheduleSleigh(true);
+            if (xmas.santaPhase) scheduleSleigh(true);
         } catch (e) { /* silencioso */ }
     }
 
@@ -452,7 +480,7 @@
             clearInterval(xmas.garlandTimer);
             if (xmas.onResize) window.removeEventListener('resize', xmas.onResize);
             if (xmas.onVis) document.removeEventListener('visibilitychange', xmas.onVis);
-            if (xmas.santa) { try { xmas.santa.destroy(); } catch (e) { /* silencioso */ } }
+            removeSanta();
             [xmas.canvas, xmas.sleigh, xmas.garland, xmas.greeting, xmas.snowcap].concat(xmas.hats || []).forEach(el => { if (el && el.parentNode) el.parentNode.removeChild(el); });
             Object.assign(xmas, { canvas: null, sleigh: null, garland: null, hats: [], greeting: null, snowcap: null, santa: null, sleighState: null, flakes: [], sparks: [] });
         } catch (e) { /* silencioso */ }
@@ -701,7 +729,8 @@
                 const name = this.currentUser || '';
 
                 // Natal: o mes de dezembro inteiro
-                if (cfg.christmas && month === 11) H.startChristmas({ userName: name, mode: 'app' });
+                // v8.6: Papai Noel + treno ate o dia 25; depois so a neve ate a virada
+                if (cfg.christmas && month === 11) H.startChristmas({ userName: name, mode: 'app', santa: day <= 25 });
                 else H.stopChristmas();
 
                 // Contagem regressiva: 31/12 a partir das 18h
@@ -762,7 +791,8 @@
                 const screen = document.getElementById('loginScreen');
                 if (!screen || screen.classList.contains('hidden')) return;
                 const cfg = this.getHolidaySettings();
-                if (cfg.christmas && manausNow().getMonth() === 11) H.startChristmas({ mode: 'login' });
+                const nowL = manausNow();
+                if (cfg.christmas && nowL.getMonth() === 11) H.startChristmas({ mode: 'login', santa: nowL.getDate() <= 25 });
                 else H.stopChristmas();
             } catch (e) { /* silencioso */ }
         };

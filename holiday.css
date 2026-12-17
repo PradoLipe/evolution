@@ -100,3 +100,8 @@ body.light-mode .evo-chip-login b { color: #9a6d1f; }
 .es-pt{position:absolute;left:0;top:0;margin:-7px 0 0 -7px;will-change:transform,opacity}
 .es-pt svg{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
 .es-bubble{position:absolute;left:0;top:0;z-index:7;pointer-events:none;opacity:0;padding:5px 10px;border-radius:12px 12px 3px 12px;background:#fff;color:#b3202c;font:800 12px/1.2 'Inter',system-ui,sans-serif;letter-spacing:.2px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+
+/* v8.6 · Com o Papai Noel na tela, os controles Todos/Mensal e o seletor
+   de mes ficam POR CIMA dele (antes o mes aparecia atras do desenho).
+   So vale enquanto o Papai Noel esta ativo (ate 25/12). */
+body.evo-santa-on .dashboard-controls { position: relative; z-index: 9; }

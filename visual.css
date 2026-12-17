@@ -781,3 +781,20 @@ body:not(.light-mode) .segmented-control-mini {
 .login-story { display: none !important; }
 .login-screen { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 28px 20px; gap: 0; background: radial-gradient(ellipse at 50% -10%,rgba(96,152,255,.13),transparent 60%),var(--bg); }
 .login-container { max-width: 350px; width: 100%; margin-top: auto; margin-bottom: auto; }
+
+/* ============================================================
+   v8.6 · Historico movido por requestAnimationFrame (js/motion.js)
+   Enquanto o #histList tem .evo-hist-raf, o pulso e o reflexo vem das
+   variaveis gravadas pelo motion.js — funciona tambem no Modo de Pouca
+   Energia do iPhone e com "remover animacoes" no Android.
+   ============================================================ */
+#histList.evo-hist-raf .history-item.paid,
+#histList.evo-hist-raf .history-item.pending,
+#histList.evo-hist-raf .history-item.paid::after,
+#histList.evo-hist-raf .history-item.pending::after { animation: none !important; }
+#histList.evo-hist-raf .history-item.paid,
+#histList.evo-hist-raf .history-item.pending { transition: transform .3s ease, background .3s ease, border-color .3s ease; }
+#histList.evo-hist-raf .history-item.paid { box-shadow: var(--evo-hp-paid, none); }
+#histList.evo-hist-raf .history-item.pending { box-shadow: var(--evo-hp-pend, none); }
+#histList.evo-hist-raf .history-item.paid::after,
+#histList.evo-hist-raf .history-item.pending::after { left: var(--evo-hs-left, -55%); opacity: var(--evo-hs-op, 0); }
