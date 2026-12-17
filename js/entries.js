@@ -76,16 +76,40 @@
             }
         };
 
-        EvolutionApp.prototype.updatePortSelector = function() {
-            const select = document.getElementById('calcPorto');
+        // v8.6: "Exibir BrIta" desligado no ADM agora some de verdade.
+        // Antes so marcava a <option> como hidden — o Safari do iPhone e varios
+        // Androids ignoram hidden em <option>, entao o BrIta continuava na lista.
+        // Agora, com o BrIta oculto, o campo Porto inteiro sai da tela (so sobra
+        // o BrMao) e a opcao e retirada da lista; ao religar, tudo volta.
+        // keepBrita: na edicao de um registro que JA e BrIta, o campo continua.
+        EvolutionApp.prototype._applyPortVisibility = function(selectId, keepBrita) {
+            const select = document.getElementById(selectId);
             if (!select) return;
-            const britaOption = select.querySelector('option[value="brita"]');
-            if (britaOption) {
-                britaOption.hidden = !this.portSettings?.britaVisible;
-                britaOption.disabled = false;
-                britaOption.textContent = 'BrIta';
+            const visible = this.portSettings?.britaVisible !== false || !!keepBrita;
+            this._britaOptions = this._britaOptions || {};
+            let opt = select.querySelector('option[value="brita"]');
+            if (!opt && this._britaOptions[selectId]) opt = this._britaOptions[selectId];
+            if (!opt) return;
+            this._britaOptions[selectId] = opt;
+            if (visible) {
+                opt.hidden = false;
+                opt.disabled = false;
+                opt.textContent = 'BrIta';
+                if (opt.parentNode !== select) select.appendChild(opt);
+            } else {
+                if (select.value === 'brita') select.value = 'brmao';
+                if (opt.parentNode === select) select.removeChild(opt);
             }
-            if (!this.portSettings?.britaVisible && select.value === 'brita') select.value = 'brmao';
+            const group = select.closest('.input-group');
+            if (group) group.style.display = visible ? '' : 'none';
+        };
+
+        EvolutionApp.prototype.updatePortSelector = function() {
+            this._applyPortVisibility('calcPorto', false);
+            const editing = this.editingEntryId != null
+                ? (this.entries || []).find(e => String(e.id) === String(this.editingEntryId))
+                : null;
+            this._applyPortVisibility('editPorto', !!(editing && editing.porto === 'brita'));
         };
 
         EvolutionApp.prototype.calcularSimulacao = function() {

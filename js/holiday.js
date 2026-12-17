@@ -389,11 +389,47 @@
         // v8.6: com o Papai Noel na tela, os controles (Todos/Mensal e o mes)
         // sobem por cima dele (holiday.css)
         document.body.classList.add('evo-santa-on');
+        raiseMonth();
+        if (!xmas.onMonthMq) {
+            xmas.onMonthMq = () => { try { raiseMonth(); } catch (e) { /* silencioso */ } };
+            window.addEventListener('resize', xmas.onMonthMq);
+        }
     }
     function removeSanta() {
         if (xmas.santa) { try { xmas.santa.destroy(); } catch (e) { /* silencioso */ } }
         xmas.santa = null;
         document.body.classList.remove('evo-santa-on');
+        if (xmas.onMonthMq) { window.removeEventListener('resize', xmas.onMonthMq); xmas.onMonthMq = null; }
+        raiseMonth(true);
+    }
+
+    // v8.6: no celular o seletor de mes (aba Mensal) abria bem em cima do
+    // Papai Noel. Enquanto ele estiver na tela, SO o seletor sobe para a linha
+    // do titulo "Visao Financeira", compacto e alinhado a direita (logo acima
+    // da cabeca do Papai Noel). O elemento e o mesmo (mesmo id e
+    // mesmo onchange): so muda de lugar, e volta ao lugar original quando o
+    // Papai Noel sai (dia 26, logout) ou quando a tela fica larga (computador).
+    const MONTH_MQ = '(max-width: 760px)';
+    const monthHome = { parent: null, next: null };
+    function raiseMonth(restore) {
+        const sel = document.getElementById('monthSelectorInline');
+        if (!sel) return;
+        const mobile = !!(window.matchMedia && window.matchMedia(MONTH_MQ).matches);
+        const bar = document.querySelector('.dashboard-title-row');
+        const up = !restore && mobile && !!xmas.santa && !!bar;
+        if (up) {
+            if (sel.parentNode === bar) return;
+            if (!monthHome.parent) { monthHome.parent = sel.parentNode; monthHome.next = sel.nextSibling; }
+            bar.appendChild(sel);
+            document.body.classList.add('evo-month-raised');
+        } else {
+            if (monthHome.parent && sel.parentNode !== monthHome.parent) {
+                const nx = monthHome.next && monthHome.next.parentNode === monthHome.parent ? monthHome.next : null;
+                monthHome.parent.insertBefore(sel, nx);
+            }
+            monthHome.parent = null; monthHome.next = null;
+            document.body.classList.remove('evo-month-raised');
+        }
     }
 
     // v8.6: Papai Noel e treno so ate o dia 25. De 26 a 31 fica so a neve

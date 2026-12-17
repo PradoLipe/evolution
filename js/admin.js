@@ -401,8 +401,23 @@
             }
         };
 
+        // v8.6: usuarios com o app aberto (ou em segundo plano) recebem as
+        // configuracoes do ADM ao voltar para o app — antes so ao reabrir.
+        EvolutionApp.prototype._watchAdminSettings = function() {
+            if (this._adminSettingsWatch) return;
+            this._adminSettingsWatch = true;
+            let last = Date.now();
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden || !this.firebaseReady) return;
+                if (Date.now() - last < 120000) return; // no maximo a cada 2 min
+                last = Date.now();
+                try { this.fetchAdminSettings(); } catch (e) {}
+            });
+        };
+
         EvolutionApp.prototype.fetchAdminSettings = async function() {
             if (!db) return;
+            try { this._watchAdminSettings(); } catch (e) {}
             try {
                 const doc = await db.collection('config').doc('settings').get();
                 // SEGURANCA v7.6: o app NAO le mais config/settings.adminPin.
@@ -1138,15 +1153,21 @@
             safeStorage.setItem('evo_rates_brita_v1', JSON.stringify(britaRates));
             safeStorage.setItem('evo_port_settings_v1', JSON.stringify(this.portSettings));
             this.updatePortSelector();
-            this.showToast('Taxas salvas!', 'success');
             this.closeModal('adminModal');
 
-            if (db) {
-                try {
-                    await db.collection('config').doc('rates').set({ brmao: newRates, brita: britaRates });
-                    await db.collection('config').doc('settings').set({ portSettings: this.portSettings }, { merge: true });
-                } catch (e) {}
-            }
+            // v8.6: antes o "Taxas salvas!" aparecia mesmo se o servidor recusasse
+            // a gravacao — e ai a mudanca (ex.: ocultar o BrIta) nunca chegava aos
+            // usuarios. Agora cada documento e gravado separado e o ADM e avisado.
+            if (!db) { this.showToast('Salvo só neste aparelho (sem conexão com o servidor).', 'error'); return; }
+            let ok = true;
+            try {
+                await db.collection('config').doc('settings').set({ portSettings: this.portSettings }, { merge: true });
+            } catch (e) { ok = false; console.error('Erro ao salvar portSettings:', e); }
+            try {
+                await db.collection('config').doc('rates').set({ brmao: newRates, brita: britaRates });
+            } catch (e) { ok = false; console.error('Erro ao salvar taxas:', e); }
+            if (ok) this.showToast('Taxas salvas para todos os usuários!', 'success');
+            else this.showToast('Salvo neste aparelho, mas o servidor recusou. Verifique a conexão e tente de novo.', 'error');
         };
 
         // ============================================

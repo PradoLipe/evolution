@@ -91,6 +91,12 @@
 
         EvolutionApp.prototype.generatePdf = async function(type) {
             if (!this.requireVip('O download de PDF e um recurso exclusivo para usuarios VIP.')) return;
+            // v8.6: sem internet (ou CDN fora) a biblioteca do PDF nao carrega e o
+            // botao simplesmente nao fazia nada. Agora o usuario e avisado.
+            if (!window.jspdf || !window.jspdf.jsPDF || typeof window.jspdf.jsPDF.API.autoTable !== 'function') {
+                this.showToast('Não foi possível gerar o PDF agora. Verifique sua internet e tente de novo.', 'error');
+                return;
+            }
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ unit: 'mm', format: 'a4' });
 

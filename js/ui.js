@@ -1309,7 +1309,11 @@ Liquido: ${this.formatMoney(e.liquido)}`;
             if (confInput) confInput.value = entry.conferentes || 1;
             if (turnoInput) this.setSelectedTurno('edit', entry.turno || '');
             if (tipoInput) tipoInput.value = entry.tipo || 'normal';
-            if (portoInput) portoInput.value = entry.porto || 'brmao';
+            // v8.6: com o BrIta oculto, o campo Porto so aparece se o registro ja e BrIta
+            if (portoInput) {
+                try { this._applyPortVisibility('editPorto', entry.porto === 'brita'); } catch (e) {}
+                portoInput.value = entry.porto || 'brmao';
+            }
             this.adjustEditTipoForDate?.(true);
             // Ajustar campos de producao
             this.adjustEditFields();
