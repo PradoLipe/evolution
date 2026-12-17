@@ -59,3 +59,33 @@ body.light-mode .evo-garland-wire path { stroke: rgba(22, 48, 56, .28); }
 .evo-ny-btn { width: 100%; margin-top: 6px; padding: 14px 18px; border: 0; border-radius: 14px; font: 700 .98rem 'Inter', sans-serif; color: #1a1408; background: linear-gradient(120deg, #ffe2a6, #d8bd83 55%, #c2a05c); box-shadow: 0 8px 26px rgba(216, 189, 131, .35); cursor: pointer; }
 .evo-ny-btn:active { transform: scale(.98); }
 .evo-ny-sign { margin-top: 14px; font-size: .7rem; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(238, 243, 252, .42); }
+
+/* ============================================================
+   v8.4 · Ajustes do Natal
+   ============================================================ */
+
+/* Saudacao sobre a FOTO do painel: a foto e escura nos dois temas, entao o
+   texto e sempre claro (no tema branco ficava texto escuro sobre a foto). */
+.workspace-heading .evo-holiday-chip,
+.workspace-heading .evo-countdown {
+    color: #f4fbfb;
+    background: linear-gradient(120deg, rgba(150, 28, 40, .42), rgba(10, 32, 40, .55) 55%, rgba(120, 92, 36, .38));
+    border: 1px solid rgba(241, 211, 140, .5);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .08);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+.workspace-heading .evo-holiday-chip b,
+.workspace-heading .evo-countdown .evo-cd-time { color: #f1d38c; }
+.workspace-heading .evo-countdown .evo-cd-label { color: rgba(244, 251, 251, .78); }
+.workspace-heading .evo-countdown strong { color: #ffffff; }
+
+/* Saudacao na tela de login no tema claro: fundo mais firme para contraste */
+body.light-mode .evo-chip-login { background: linear-gradient(120deg, rgba(200, 50, 60, .1), rgba(216, 189, 131, .2)); border-color: rgba(176, 140, 70, .45); }
+body.light-mode .evo-chip-login .evo-chip-star { color: #b8862f; }
+body.light-mode .evo-chip-login b { color: #9a6d1f; }
+
+/* Neve acumulada no topo do card com a foto */
+.evo-snowcap { position: absolute; left: 0; right: 0; top: 0; height: 22px; z-index: 1; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 20, 30, .25)); }
+.evo-snowcap svg { display: block; width: 100%; height: 100%; }
+.workspace-heading > .workspace-hero-copy { position: relative; z-index: 2; }

@@ -5,7 +5,9 @@
 // Energia (mesma licao do navio do rodape, v5.61, e das moedas, v8.3).
 //
 // Camadas:
-//   - Neve continua (canvas fixo, sem bloquear toques)
+//   - Neve continua (canvas fixo, sem bloquear toques) — v8.4: flocos e
+//     cristais novos, legiveis tambem no tema claro, com vento suave
+//   - v8.4: neve acumulada no topo do card com a foto
 //   - Treno do Papai Noel cruzando o ceu de tempos em tempos
 //   - Varal de luzinhas sob o cabecalho + gorro no "E" da marca
 //   - Saudacao de boas festas no topo do painel
@@ -75,21 +77,71 @@
     const xmas = {
         on: false, canvas: null, ctx: null, flakes: [], sparks: [], rafId: null, last: 0,
         sleigh: null, sleighState: null, sleighTimer: null, garland: null, garlandTimer: null,
-        greeting: null, hats: [], mode: 'app', dpr: 1, w: 0, h: 0, sprite: null, spriteLight: null,
+        greeting: null, hats: [], snowcap: null, mode: 'app', dpr: 1, w: 0, h: 0, sprites: null,
         onResize: null, onVis: null
     };
 
-    function makeSprite(color) {
-        const c = document.createElement('canvas');
-        c.width = c.height = 32;
-        const g = c.getContext('2d');
-        const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-        grd.addColorStop(0, color(1));
-        grd.addColorStop(0.45, color(0.85));
-        grd.addColorStop(1, color(0));
-        g.fillStyle = grd;
-        g.fillRect(0, 0, 32, 32);
+    // ---- neve (v8.4) ----
+    // Flocos pre-desenhados em canvas (sprites): bolinhas macias e alguns
+    // cristais de 6 pontas girando devagar. No tema claro o floco continua
+    // BRANCO, com uma sombra fria bem suave em volta — antes ele virava um
+    // ponto azul-acinzentado que parecia sujeira na tela.
+    const SPR = 64; // tamanho do sprite (px); desenhado em escala
+    function spriteCanvas() { const c = document.createElement('canvas'); c.width = c.height = SPR; return c; }
+
+    function makeDot(light) {
+        const c = spriteCanvas(), g = c.getContext('2d'), m = SPR / 2;
+        if (light) {
+            g.shadowColor = 'rgba(48, 78, 108, 0.55)';
+            g.shadowBlur = 7;
+            g.shadowOffsetY = 1.5;
+            g.fillStyle = '#ffffff';
+            g.beginPath(); g.arc(m, m, SPR * 0.2, 0, Math.PI * 2); g.fill();
+            g.shadowColor = 'transparent';
+            const hi = g.createRadialGradient(m - 3, m - 3, 0, m, m, SPR * 0.2);
+            hi.addColorStop(0, 'rgba(255,255,255,1)'); hi.addColorStop(1, 'rgba(226,238,250,1)');
+            g.fillStyle = hi;
+            g.beginPath(); g.arc(m, m, SPR * 0.19, 0, Math.PI * 2); g.fill();
+        } else {
+            const grd = g.createRadialGradient(m, m, 0, m, m, m);
+            grd.addColorStop(0, 'rgba(255,255,255,1)');
+            grd.addColorStop(0.32, 'rgba(255,255,255,0.95)');
+            grd.addColorStop(0.55, 'rgba(225,236,255,0.35)');
+            grd.addColorStop(1, 'rgba(225,236,255,0)');
+            g.fillStyle = grd; g.fillRect(0, 0, SPR, SPR);
+        }
         return c;
+    }
+
+    function makeCrystal(light) {
+        const c = spriteCanvas(), g = c.getContext('2d'), m = SPR / 2, R = SPR * 0.36;
+        g.translate(m, m);
+        g.lineCap = 'round';
+        if (light) { g.shadowColor = 'rgba(48, 78, 108, 0.6)'; g.shadowBlur = 5; g.shadowOffsetY = 1; }
+        else { g.shadowColor = 'rgba(200, 225, 255, 0.9)'; g.shadowBlur = 6; }
+        g.strokeStyle = '#ffffff';
+        for (let k = 0; k < 6; k++) {
+            g.save();
+            g.rotate(k * Math.PI / 3);
+            g.lineWidth = 3.2;
+            g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+            g.lineWidth = 2.4;
+            [0.42, 0.68].forEach(t => {
+                const y = -R * t, br = R * (t < 0.5 ? 0.3 : 0.22);
+                g.beginPath(); g.moveTo(0, y); g.lineTo(-br * 0.8, y - br * 0.75); g.moveTo(0, y); g.lineTo(br * 0.8, y - br * 0.75); g.stroke();
+            });
+            g.restore();
+        }
+        g.fillStyle = '#ffffff';
+        g.beginPath(); g.arc(0, 0, 3.2, 0, Math.PI * 2); g.fill();
+        return c;
+    }
+
+    function buildSprites() {
+        xmas.sprites = {
+            dark: { dot: makeDot(false), crystal: makeCrystal(false) },
+            light: { dot: makeDot(true), crystal: makeCrystal(true) }
+        };
     }
 
     function sizeCanvas() {
@@ -102,24 +154,29 @@
         c.style.width = xmas.w + 'px';
         c.style.height = xmas.h + 'px';
         xmas.ctx.setTransform(xmas.dpr, 0, 0, xmas.dpr, 0, 0);
-        const target = Math.min(150, Math.max(45, Math.round(xmas.w * xmas.h / 8500)));
+        // Menos flocos que antes: neve bonita e leve, sem "poluir" os cards.
+        const target = Math.min(110, Math.max(36, Math.round(xmas.w * xmas.h / 10500)));
         while (xmas.flakes.length < target) xmas.flakes.push(newFlake(true));
         if (xmas.flakes.length > target) xmas.flakes.length = target;
     }
 
     function newFlake(anywhere) {
-        // tres "planos" de profundidade: longe (pequeno, lento), meio, perto
+        // tres planos de profundidade: longe (pequeno, lento), meio e perto
         const depth = Math.random();
-        const r = depth < 0.55 ? rand(0.6, 1.3) : depth < 0.9 ? rand(1.3, 2.3) : rand(2.3, 3.6);
+        const crystal = depth > 0.86;
+        const r = crystal ? rand(4.2, 7.5) : depth < 0.55 ? rand(1.1, 1.8) : rand(1.8, 3.1);
         return {
             x: rand(0, xmas.w || window.innerWidth),
-            y: anywhere ? rand(-20, xmas.h || window.innerHeight) : rand(-40, -8),
-            r,
-            vy: 14 + r * 11 + rand(-3, 3),
-            sway: rand(8, 22) * (r / 2),
-            freq: rand(0.4, 1.1),
+            y: anywhere ? rand(-20, xmas.h || window.innerHeight) : rand(-50, -10),
+            r, crystal,
+            vy: crystal ? rand(20, 32) : 12 + r * 9 + rand(-3, 3),
+            sway: rand(10, 26) * (crystal ? 1.2 : r / 2.2),
+            freq: rand(0.35, 0.9),
             phase: rand(0, Math.PI * 2),
-            a: depth < 0.55 ? rand(0.35, 0.6) : rand(0.6, 0.95)
+            rot: rand(0, Math.PI * 2),
+            vrot: rand(-0.9, 0.9),
+            wind: rand(0.6, 1.2), // quanto o floco "sente" o vento
+            a: crystal ? rand(0.75, 0.95) : depth < 0.55 ? rand(0.45, 0.7) : rand(0.7, 0.95)
         };
     }
 
@@ -130,17 +187,33 @@
         xmas.last = ts;
         const ctx = xmas.ctx, W = xmas.w, H = xmas.h;
         ctx.clearRect(0, 0, W, H);
-        const sprite = isLight() ? xmas.spriteLight : xmas.sprite;
+        const light = isLight();
+        const set = light ? xmas.sprites.light : xmas.sprites.dark;
         const t = ts / 1000;
+        // vento suave que vai e volta, como rajadas
+        const gust = Math.sin(t * 0.11) * 14 + Math.sin(t * 0.37 + 1.3) * 6;
+        const boost = light ? 1.12 : 1;
 
         for (let i = 0; i < xmas.flakes.length; i++) {
             const f = xmas.flakes[i];
             f.y += f.vy * dt;
+            f.x += gust * f.wind * dt;
+            if (f.x < -20) f.x += W + 40; else if (f.x > W + 20) f.x -= W + 40;
+            if (f.y > H + 14) { Object.assign(f, newFlake(false)); continue; }
             const x = f.x + Math.sin(t * f.freq + f.phase) * f.sway;
-            if (f.y > H + 10) { Object.assign(f, newFlake(false)); continue; }
-            const s = f.r * 2.6;
-            ctx.globalAlpha = f.a;
-            ctx.drawImage(sprite, x - s, f.y - s, s * 2, s * 2);
+            ctx.globalAlpha = Math.min(1, f.a * boost);
+            if (f.crystal) {
+                f.rot += f.vrot * dt;
+                const s = f.r * 2.9;
+                ctx.save();
+                ctx.translate(x, f.y);
+                ctx.rotate(f.rot);
+                ctx.drawImage(set.crystal, -s / 2, -s / 2, s, s);
+                ctx.restore();
+            } else {
+                const s = light ? f.r * 5 : f.r * 4.4;
+                ctx.drawImage(set.dot, x - s / 2, f.y - s / 2, s, s);
+            }
         }
 
         // brilho dourado deixado pelo treno
@@ -277,6 +350,33 @@
         });
     }
 
+    // ---- neve acumulada no topo do card com a foto (v8.4) ----
+    function addSnowcap() {
+        if (xmas.mode !== 'app') return;
+        const hero = document.querySelector('.workspace-heading');
+        if (!hero) return;
+        const el = document.createElement('div');
+        el.className = 'evo-snowcap';
+        el.setAttribute('aria-hidden', 'true');
+        // crista irregular gerada na hora (cada login fica um pouco diferente)
+        const n = 14;
+        let d = 'M0 0 H400 V' + rand(7, 10).toFixed(1) + ' ';
+        for (let i = n; i >= 0; i--) {
+            const x = (i / n) * 400;
+            const y = rand(6, 13);
+            d += 'Q' + (x + 400 / n / 2).toFixed(1) + ' ' + (y + rand(2, 6)).toFixed(1) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+        }
+        d += 'Z';
+        let drips = '';
+        for (let i = 0; i < 5; i++) {
+            const x = rand(20, 380), h = rand(5, 11);
+            drips += '<path d="M' + (x - 2.2).toFixed(1) + ' 8 Q' + x.toFixed(1) + ' ' + (8 + h * 2).toFixed(1) + ' ' + (x + 2.2).toFixed(1) + ' 8 Z"/>';
+        }
+        el.innerHTML = '<svg viewBox="0 0 400 30" preserveAspectRatio="none"><defs><linearGradient id="evoSnowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dde9f5"/></linearGradient></defs><g fill="url(#evoSnowG)">' + drips + '<path d="' + d + '"/></g></svg>';
+        hero.appendChild(el);
+        xmas.snowcap = el;
+    }
+
     // ---- saudacao ----
     function addGreeting(name) {
         const login = xmas.mode === 'login';
@@ -309,8 +409,7 @@
             document.body.appendChild(c);
             xmas.canvas = c;
             xmas.ctx = c.getContext('2d');
-            xmas.sprite = makeSprite(a => 'rgba(255,255,255,' + a + ')');
-            xmas.spriteLight = makeSprite(a => 'rgba(120,150,190,' + a + ')');
+            buildSprites();
             const sl = document.createElement('div');
             sl.className = 'evo-sleigh' + layer;
             sl.setAttribute('aria-hidden', 'true');
@@ -325,6 +424,7 @@
             document.addEventListener('visibilitychange', xmas.onVis);
             buildGarland();
             addHat();
+            addSnowcap();
             if (opts.greeting !== false) addGreeting(opts.userName);
             xmas.last = 0;
             xmas.rafId = raf(drawFrame);
@@ -340,8 +440,8 @@
             clearInterval(xmas.garlandTimer);
             if (xmas.onResize) window.removeEventListener('resize', xmas.onResize);
             if (xmas.onVis) document.removeEventListener('visibilitychange', xmas.onVis);
-            [xmas.canvas, xmas.sleigh, xmas.garland, xmas.greeting].concat(xmas.hats || []).forEach(el => { if (el && el.parentNode) el.parentNode.removeChild(el); });
-            Object.assign(xmas, { canvas: null, sleigh: null, garland: null, hats: [], greeting: null, sleighState: null, flakes: [], sparks: [] });
+            [xmas.canvas, xmas.sleigh, xmas.garland, xmas.greeting, xmas.snowcap].concat(xmas.hats || []).forEach(el => { if (el && el.parentNode) el.parentNode.removeChild(el); });
+            Object.assign(xmas, { canvas: null, sleigh: null, garland: null, hats: [], greeting: null, snowcap: null, sleighState: null, flakes: [], sparks: [] });
         } catch (e) { /* silencioso */ }
     }
 

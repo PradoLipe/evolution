@@ -506,7 +506,11 @@
             }
             played = true;
 
-            if (reduceMotion()) { revealOnly(); return; }
+            // v8.4: o navio cruza sempre. Antes, com "Reduzir movimento" /
+            // "Efeitos de animacao" desligado no Windows, iPhone ou Android, so as
+            // letras apareciam e o navio nunca surgia — parecia bug, ainda mais
+            // com a neve do Natal rodando normalmente. A travessia e lenta e
+            // discreta; revealOnly() fica como reserva caso o rAF falhe.
 
             letterX = letters.map(el => {
                 const r = el.getBoundingClientRect();
@@ -547,19 +551,63 @@
             return !!document.querySelector(BLOCKERS);
         }
 
+        // v8.4: a travessia so comeca quando o rodape aparece na tela.
+        // Antes ela rodava logo apos o login, la embaixo da pagina: quem abria o
+        // app no topo so chegava ao rodape depois que o navio ja tinha passado,
+        // e via as letras acesas sem navio nenhum. Agora as letras ficam
+        // "esperando o navio" (escondidas) ate o rodape entrar na tela.
+        let footerObserver = null;
+
+        function hideLettersForVoyage() {
+            stopIdle();
+            clearSparks();
+            letters.forEach(el => el.classList.remove('lit', 'revealed'));
+            brand.classList.add('voyage');
+            if (ship) ship.style.opacity = '0';
+        }
+
+        function footerInView() {
+            const r = brand.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) return false;
+            const vh = window.innerHeight || document.documentElement.clientHeight;
+            const nav = document.querySelector('.mobile-nav');
+            const navH = (nav && nav.offsetParent && getComputedStyle(nav).position === 'fixed') ? nav.getBoundingClientRect().height : 0;
+            return r.top >= 0 && r.bottom <= vh - navH;
+        }
+
+        function sailWhenVisible() {
+            if (footerObserver) { try { footerObserver.disconnect(); } catch (e) {} footerObserver = null; }
+            const go = () => {
+                if (footerObserver) { try { footerObserver.disconnect(); } catch (e) {} footerObserver = null; }
+                window.removeEventListener('scroll', onScroll, true);
+                presenting = false;
+                // Pequena folga para o usuario "chegar" ao rodape antes do navio entrar.
+                setTimeout(() => play(0), 250);
+            };
+            const onScroll = () => { if (footerInView()) go(); };
+            if (footerInView()) { go(); return; }
+            if ('IntersectionObserver' in window) {
+                footerObserver = new IntersectionObserver(() => { if (footerInView()) go(); }, { threshold: [0, 0.5, 1] });
+                footerObserver.observe(brand);
+            }
+            // Reserva (WebViews antigas / rolagem dentro de containers)
+            window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+        }
+
         function presentOnLogin(tries) {
             if (!ensure()) return;
             presenting = true;
+            if (!tries) hideLettersForVoyage();
 
             if (blocked()) {
                 if ((tries || 0) < 600) setTimeout(() => presentOnLogin((tries || 0) + 1), 300);
-                else presenting = false;
+                else { presenting = false; brand.classList.remove('voyage'); letters.forEach(el => el.classList.add('revealed')); startIdle(); }
                 return;
             }
 
             // Pequena folga depois que o modal sai, para a viagem nao comecar
             // junto com a animacao de fechamento dele.
-            setTimeout(() => { presenting = false; play(0); }, 350);
+            setTimeout(sailWhenVisible, 350);
         }
 
         window.EvoFooterVoyage = {
