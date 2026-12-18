@@ -1,0 +1,100 @@
+/* ============================================================
+   EVOLUTION v8.7 · "Sua evolucao" + novas recompensas (js/rewards.js)
+   Substitui a antiga Meta de Recebimento.
+   ============================================================ */
+
+/* ---------- card "Sua evolucao" (fica no lugar da meta) ---------- */
+.evo-card { position: relative; overflow: hidden; margin: 14px 0 4px; padding: 18px 18px 16px; background: linear-gradient(125deg,rgba(255,255,255,.025),transparent 65%),var(--glass); border: 1px solid var(--border); border-radius: 17px; box-shadow: var(--card-shadow); }
+.evo-card[hidden] { display: none; }
+.evo-glow { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; }
+.evo-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.evo-head strong { font-size: .95rem; font-weight: 700; color: var(--text); letter-spacing: -.01em; }
+.evo-head span { font-size: .74rem; font-weight: 650; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.evo-headline { margin: 10px 0 2px; font-size: 1.18rem; line-height: 1.22; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+.evo-headline b { color: var(--success); font-variant-numeric: tabular-nums; }
+.evo-headline.behind b { color: var(--info); }
+.evo-sub { margin: 0; font-size: .8rem; line-height: 1.45; color: var(--text-muted); }
+.evo-sub b { color: var(--text); font-variant-numeric: tabular-nums; }
+.evo-track-wrap { position: relative; margin: 32px 0 30px; }
+.evo-track { position: relative; height: 13px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.evo-fill-b, .evo-fill-p { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 999px; }
+.evo-fill-b { background: linear-gradient(90deg,#4f86c0,#2b5f93); }
+.evo-fill-p { background: linear-gradient(90deg,#f3cf74,#d39a2a); }
+.evo-sheen, .rw-sheen { position: absolute; top: 0; bottom: 0; width: 34%; left: -60%; pointer-events: none; opacity: 0; background: linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent); }
+.evo-mk { position: absolute; top: -9px; width: 0; height: 31px; }
+.evo-mk::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: var(--text); opacity: .5; }
+.evo-mk span { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: .68rem; font-weight: 700; color: var(--text-muted); padding: 1px 7px; border-radius: 999px; background: var(--glass); }
+.evo-mk.up span { bottom: 100%; }
+.evo-mk.dn span { top: 100%; transform: translateX(-88%); }
+.evo-mk.day::before { background: var(--success); opacity: 1; }
+.evo-mk.day span { color: var(--success); }
+.evo-mk.ok::before { background: var(--success); opacity: 1; }
+.evo-mk.ok span { color: #fff; background: var(--success); }
+.evo-mk[hidden], .evo-end[hidden] { display: none; }
+.evo-end { position: absolute; right: 0; top: 100%; margin-top: 6px; font-size: .68rem; font-weight: 700; color: var(--text-muted); }
+.evo-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .74rem; color: var(--text-muted); }
+.evo-legend span { display: flex; align-items: center; gap: 6px; }
+.evo-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.evo-legend i.b { background: #2b5f93; } .evo-legend i.p { background: #d39a2a; }
+.evo-legend b { color: var(--text); font-variant-numeric: tabular-nums; }
+.evo-card.first .evo-track-wrap { margin-bottom: 14px; }
+
+/* selo no historico (servicos acima da media / destaque) */
+.rw-tag { display: inline-block; font-size: .6rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
+.rw-tag.boa { background: rgba(88,201,162,.18); color: var(--success); }
+.rw-tag.top { background: rgba(219,185,118,.22); color: var(--accent); }
+
+/* ---------- cartao que voa ao salvar ---------- */
+.rw-fly { position: fixed; left: 0; top: 0; z-index: 960; pointer-events: none; background: var(--glass); color: var(--text); border: 1.5px solid #7be5cb; border-radius: 18px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 18px 40px rgba(14,107,90,.3); will-change: transform, opacity; }
+.rw-fly.boa { box-shadow: 0 0 0 4px rgba(123,229,203,.35), 0 18px 40px rgba(14,107,90,.35); }
+.rw-fly.top, .rw-fly.marco { border-color: #e7b04a; background: linear-gradient(135deg,var(--glass) 55%,rgba(242,193,78,.22)); box-shadow: 0 0 0 4px rgba(231,176,74,.35), 0 18px 44px rgba(154,106,18,.35); }
+.rw-fly .rw-ck { width: 34px; height: 34px; flex: none; }
+.rw-fly strong { display: block; font-size: .92rem; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rw-fly span { font-size: .74rem; color: var(--text-muted); }
+.rw-fly em { font-style: normal; font-weight: 800; color: var(--success); font-size: 1rem; margin-left: 6px; white-space: nowrap; }
+.rw-fly.top em, .rw-fly.marco em { color: var(--accent); }
+.rw-badge { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); white-space: nowrap; font-size: .7rem; font-weight: 800; padding: 4px 11px; border-radius: 999px; display: flex; align-items: center; gap: 5px; }
+.rw-badge svg { width: 14px; height: 14px; }
+.rw-badge.boa { background: #7be5cb; color: #08372e; }
+.rw-badge.top, .rw-badge.marco { background: linear-gradient(90deg,#f6d37a,#e2a83a); color: #5a3a06; }
+
+/* ---------- valor flutuante, moeda ---------- */
+.rw-chip { position: fixed; left: 0; top: 0; z-index: 962; pointer-events: none; font-weight: 800; font-size: .95rem; padding: 6px 12px; border-radius: 999px; white-space: nowrap; will-change: transform, opacity; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+.rw-chip.b { background: #e3eefb; color: #2b5f93; }
+.rw-chip.g { background: #fbefd6; color: #8a5c0b; }
+.rw-coin { position: fixed; left: 0; top: 0; z-index: 963; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none; will-change: transform; }
+
+/* ---------- painel do topo (quando o card esta fora da tela) ---------- */
+.rw-hud { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 950; transform: translate(-50%,-190%); width: min(360px,calc(100% - 24px)); background: #0e2f29; color: #fff; border-radius: 20px; padding: 12px 16px 12px 12px; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 12px; align-items: center; box-shadow: 0 14px 34px rgba(0,0,0,.32); overflow: hidden; pointer-events: none; }
+.rw-hud small { display: block; font-size: .72rem; color: #a9d6cb; font-weight: 650; }
+.rw-hud b { display: block; font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; transform-origin: left center; }
+.rw-hud.gold b { color: #f2c14e; } .rw-hud.blue b { color: #b9d6f5; }
+.rw-hud-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgba(123,229,203,.14); }
+.rw-hud-ic svg { width: 22px; height: 22px; }
+.rw-hud-bar { grid-column: 1/-1; position: relative; height: 8px; border-radius: 999px; background: rgba(255,255,255,.14); margin-top: 8px; }
+.rw-hud-bar > div { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 999px; }
+.rw-hud-bar i { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: #fff; opacity: .7; }
+.rw-hud-bar i.ok { background: #7be5cb; opacity: 1; }
+.rw-hud-sub { grid-column: 1/-1; font-size: .74rem; color: #cfe9e3; font-weight: 600; }
+
+/* ---------- mensagem de baixo ---------- */
+.rw-toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 955; transform: translate(-50%,260%); background: #0e2f29; color: #fff; border-radius: 16px; padding: 12px 16px; font-size: .86rem; font-weight: 600; line-height: 1.35; display: flex; align-items: center; gap: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.25); width: max-content; max-width: calc(100% - 28px); pointer-events: none; }
+.rw-toast b { color: #7be5cb; }
+.rw-toast svg { width: 22px; height: 22px; flex: none; }
+@media (min-width: 1100px) { .rw-toast { bottom: 28px; } }
+
+/* ---------- momento especial: superou o mes / recorde ---------- */
+.rw-ms { position: fixed; inset: 0; z-index: 1300; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(5,22,19,.62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.rw-msc { position: relative; width: min(360px,100%); border-radius: 28px; padding: 30px 22px 22px; text-align: center; color: #fff; background: radial-gradient(120% 80% at 50% 0%,#1b6b5c,#0b2a25 70%); box-shadow: 0 30px 70px rgba(0,0,0,.45); overflow: hidden; }
+.rw-rays { position: absolute; left: 50%; top: 92px; width: 520px; height: 520px; margin: -260px 0 0 -260px; opacity: .16; pointer-events: none; }
+.rw-tro { position: relative; width: 110px; height: 110px; margin: 0 auto 6px; display: block; }
+.rw-msc h3 { position: relative; font-size: 1.7rem; line-height: 1.1; margin: 0 0 10px; letter-spacing: -.03em; color: #fff; }
+.rw-msc .rw-big { position: relative; font-size: 2.1rem; font-weight: 800; color: #f2c14e; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 0 0 6px; }
+.rw-msc p { position: relative; margin: 0 0 8px; font-size: .92rem; color: #cfe9e3; line-height: 1.45; }
+.rw-msc .rw-nx { font-size: .84rem; color: #a9d6cb; margin-bottom: 18px; }
+.rw-msc button { position: relative; width: 100%; min-height: 50px; border: 0; border-radius: 16px; background: #7be5cb; color: #08372e; font-weight: 800; font-size: 1rem; cursor: pointer; }
+
+.rw-fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1310; }
+
+/* config: so sobrou o PDF no grid */
+.config-buttons-grid.single { grid-template-columns: 1fr; }

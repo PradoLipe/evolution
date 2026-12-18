@@ -9,11 +9,12 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Evolution">
-    <title>EVOLUTION V8.6 | Felipe Prado Systems</title>
+    <title>EVOLUTION V8.7 | Felipe Prado Systems</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjEwMCIgcnk9IjEwMCIgZmlsbD0iIzE0MTAwZCIvPjxwYXRoIGQ9Ik0yNTYgNjAgTDQ1MCAxNjAgTDQ1MCAzNDAgUTI1NiA1MDAgNjIgMzQwIEw2MiAxNjAgWiIgc3Ryb2tlPSIjZmY3YTQ1IiBzdHJva2Utd2lkdGg9IjIwIiBmaWxsPSJyZ2JhKDI1NSwgMTIyLCA2OSwgMC4xKSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTUlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ1cmwoI2cpIiBmb250LXNpemU9IjI4MCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI4MDAiPkU8L3RleHQ+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIxMDAlIj48c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmY3YTQ1Ii8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PC9zdmc+">
-    <link rel="stylesheet" href="estilos.css?v=8.6">
-    <link rel="stylesheet" href="visual.css?v=8.6">
-    <link rel="stylesheet" href="holiday.css?v=8.6">
+    <link rel="stylesheet" href="estilos.css?v=8.7">
+    <link rel="stylesheet" href="visual.css?v=8.7">
+    <link rel="stylesheet" href="holiday.css?v=8.7">
+    <link rel="stylesheet" href="rewards.css?v=8.7">
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -404,7 +405,7 @@
             <a class="brand-lockup" href="#mainApp" data-workspace-target="overview"><span class="brand-symbol">E<span></span></span><span>EVOLUTION<small>GESTÃO DE PRODUÇÃO</small></span></a>
             <div class="sidebar-label">WORKSPACE</div>
             <nav class="sidebar-nav"><button type="button" class="workspace-nav active" data-workspace-target="overview" aria-current="page"><span class="ui-icon icon-chart" aria-hidden="true"></span><span>Visão geral</span></button><button type="button" class="workspace-nav" data-workspace-target="secNew"><span class="ui-icon icon-plus" aria-hidden="true"></span><span>Registrar produção</span><span class="nav-plus">+</span></button><button type="button" class="workspace-nav" data-workspace-target="secCal"><span class="ui-icon icon-calendar" aria-hidden="true"></span><span>Calendário</span></button><button type="button" class="workspace-nav" data-workspace-target="secRel"><span class="ui-icon icon-report" aria-hidden="true"></span><span>Gerar relatório</span></button><button type="button" class="workspace-nav" data-workspace-target="secSim"><span class="ui-icon icon-calculator" aria-hidden="true"></span><span>Simulador rápido</span></button><button type="button" class="workspace-nav" data-workspace-target="secChart"><span class="ui-icon icon-chart" aria-hidden="true"></span><span>Performance</span></button><button type="button" class="workspace-nav" data-workspace-target="secHist"><span class="ui-icon icon-inbox" aria-hidden="true"></span><span>Histórico</span></button></nav>
-            <div class="sidebar-bottom"><div class="sidebar-port"><span class="ui-icon icon-anchor" aria-hidden="true"></span><span>Conectado à sua jornada<small>Do porto aos seus resultados.</small></span></div><button type="button" class="workspace-nav" onclick="app.openModal('configModal')"><span class="ui-icon icon-settings" aria-hidden="true"></span><span>Configurações</span></button><span class="sidebar-version">EVOLUTION <b>8.6</b></span></div>
+            <div class="sidebar-bottom"><div class="sidebar-port"><span class="ui-icon icon-anchor" aria-hidden="true"></span><span>Conectado à sua jornada<small>Do porto aos seus resultados.</small></span></div><button type="button" class="workspace-nav" onclick="app.openModal('configModal')"><span class="ui-icon icon-settings" aria-hidden="true"></span><span>Configurações</span></button><span class="sidebar-version">EVOLUTION <b>8.7</b></span></div>
         </aside>
         <header class="app-header">
             <div class="header-location"><span class="ui-icon icon-anchor" aria-hidden="true"></span><span>Workspace <i>/</i> <strong>Visão geral</strong></span></div>
@@ -479,20 +480,20 @@
                 </div>
             </div>
 
-            <!-- Meta Card -->
-            <div class="meta-card fade-in" id="metaCard" style="display: none;">
-                <div class="meta-header">
-                    <div class="meta-title">Meta de Recebimento</div>
-                    <div class="meta-value" id="metaValor">R$ 0,00</div>
+            <!-- v8.7: Sua evolucao (substitui a Meta de Recebimento) - js/rewards.js -->
+            <section class="evo-card fade-in" id="evoCard" aria-label="Sua evolução">
+                <div class="evo-head"><strong>Sua evolução</strong><span id="evoPct"></span></div>
+                <p class="evo-headline" id="evoHeadline"></p>
+                <p class="evo-sub" id="evoSub"></p>
+                <div class="evo-track-wrap">
+                    <div class="evo-track" id="evoTrack"><div class="evo-fill-b" id="evoFillB"></div><div class="evo-fill-p" id="evoFillP"></div><div class="evo-sheen"></div></div>
+                    <div class="evo-mk up day" id="evoMkDay" hidden><span></span></div>
+                    <div class="evo-mk up" id="evoMkPrev" hidden><span></span></div>
+                    <div class="evo-mk dn" id="evoMkRec" hidden><span>recorde</span></div>
+                    <div class="evo-end" id="evoEnd" hidden></div>
                 </div>
-                <div class="progress-container">
-                    <div class="progress-bar" id="metaProgress" style="width: 0%"></div>
-                </div>
-                <div class="progress-text">
-                    <span id="metaAtual">R$ 0,00 acumulado</span>
-                    <span id="metaPercent">0%</span>
-                </div>
-            </div>
+                <div class="evo-legend"><span><i class="b"></i>Produzido <b id="evoLgB"></b></span><span><i class="p"></i>Já pago <b id="evoLgP"></b></span></div>
+            </section>
 
             <div class="operations-heading"><div><span class="workspace-eyebrow">SUA ROTINA, ORGANIZADA</span><h2>Central de operações</h2></div><span class="operations-detail">Tudo pronto para o próximo registro <span class="ui-icon icon-anchor" aria-hidden="true"></span></span></div>
             <div class="operations-grid"><div class="production-column"><!-- New Entry -->
@@ -1324,16 +1325,6 @@
         <div class="modal-content">
             <div class="modal-header"><h3 class="modal-title">Configurações</h3><button class="modal-close" onclick="app.closeModal('configModal')">✕</button></div>
             <div class="modal-body">
-                <div class="meta-editor" id="metaEditor" style="display: none;">
-                    <label>Meta de Recebimento (Liquido)</label>
-                    <div class="meta-input-formatted">
-                        <input type="text" id="metaInput" placeholder="5.000,00" oninput="app.formatMetaInput(this)" inputmode="decimal">
-                        <span class="meta-currency">R$</span>
-                    </div>
-                    <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 8px;">A meta comeca a contabilizar a partir do momento em que for salva.</div>
-                    <button class="btn btn-primary" onclick="app.saveMeta()" style="margin-top: 12px;">Salvar Meta</button>
-                    <div id="cancelMetaContainer"></div>
-                </div>
                 <div class="config-toggle-row" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;margin-bottom:12px;border-bottom:1px solid var(--border);">
                     <div>
                         <div style="font-size:0.75rem;font-weight:700;color:var(--text);">Resumo ao entrar</div>
@@ -1344,10 +1335,7 @@
                         <span class="toggle-slider"></span>
                     </label>
                 </div>
-                <div class="config-buttons-grid">
-                    <button class="btn btn-glass" onclick="app.exportData()">↓ Exportar</button>
-                    <button class="btn btn-glass" onclick="app.triggerImport()">↑ Importar</button>
-                    <button class="btn btn-glass" onclick="app.toggleMetaEditor()"><span class="ui-icon icon-chart" aria-hidden="true"></span> Meta</button>
+                <div class="config-buttons-grid single">
                     <button class="btn btn-glass" onclick="app.openPdfOptions()"><span class="ui-icon icon-report" aria-hidden="true"></span> Baixar PDF</button>
                 </div>
                 <button id="btnChangePassword" class="btn btn-glass" onclick="app.openChangePassword()" style="width: 100%; margin-top: 10px; display: none;"><span class="ui-icon icon-shield" aria-hidden="true"></span> ALTERAR MINHA SENHA</button>
@@ -1476,24 +1464,25 @@
         #adminSetPasswordModal, #changePasswordModal { z-index: 1100; }
     </style>
 
-    <script src="js/config.js?v=8.6"></script>
-    <script src="js/main.js?v=8.6"></script>
-    <script src="js/auth-firebase.js?v=8.6"></script>
-    <script src="js/auth.js?v=8.6"></script>
-    <script src="js/auth-credentials.js?v=8.6"></script>
-    <script src="js/firebase-sync.js?v=8.6"></script>
-    <script src="js/shifts.js?v=8.6"></script>
-    <script src="js/ui.js?v=8.6"></script>
-    <script src="js/entries.js?v=8.6"></script>
-    <script src="js/admin.js?v=8.6"></script>
-    <script src="js/utils.js?v=8.6"></script>
-    <script src="js/photo-ocr.js?v=8.6"></script>
-    <script src="js/turtle.js?v=8.6"></script>
-    <script src="js/workspace.js?v=8.6"></script>
-    <script src="js/motion.js?v=8.6"></script>
-    <script src="js/santa.js?v=8.6"></script>
-    <script src="js/holiday.js?v=8.6"></script>
-    <script src="js/init.js?v=8.6"></script>
+    <script src="js/config.js?v=8.7"></script>
+    <script src="js/main.js?v=8.7"></script>
+    <script src="js/auth-firebase.js?v=8.7"></script>
+    <script src="js/auth.js?v=8.7"></script>
+    <script src="js/auth-credentials.js?v=8.7"></script>
+    <script src="js/firebase-sync.js?v=8.7"></script>
+    <script src="js/shifts.js?v=8.7"></script>
+    <script src="js/ui.js?v=8.7"></script>
+    <script src="js/entries.js?v=8.7"></script>
+    <script src="js/admin.js?v=8.7"></script>
+    <script src="js/utils.js?v=8.7"></script>
+    <script src="js/photo-ocr.js?v=8.7"></script>
+    <script src="js/turtle.js?v=8.7"></script>
+    <script src="js/workspace.js?v=8.7"></script>
+    <script src="js/motion.js?v=8.7"></script>
+    <script src="js/santa.js?v=8.7"></script>
+    <script src="js/holiday.js?v=8.7"></script>
+    <script src="js/rewards.js?v=8.7"></script>
+    <script src="js/init.js?v=8.7"></script>
 
     <script>
         // Registra o Service Worker para controle de cache e atualizações automáticas
@@ -1501,7 +1490,7 @@
             // Flag: se já havia SW controlando a página antes de carregar
             const hadController = !!navigator.serviceWorker.controller;
 
-            navigator.serviceWorker.register('./sw.js?v=8.6', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=8.7', { updateViaCache: 'none' })
                 .then(reg => {
                     // Verifica se há uma atualização pendente logo ao carregar
                     reg.update();

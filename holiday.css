@@ -112,3 +112,9 @@ body.evo-santa-on .dashboard-controls { position: relative; z-index: 9; }
 body.evo-month-raised .dashboard-title-row > .month-selector-inline { margin-left: auto; flex: 0 1 auto; width: min(150px, 46%); min-width: 0; }
 body.evo-month-raised .dashboard-title-row > .month-selector-inline.visible { max-height: 32px; }
 body.evo-month-raised .dashboard-title-row .month-input-compact { min-height: 30px; height: 30px; padding: 3px 10px; font-size: .7rem; font-weight: 600; border-radius: 999px; }
+
+/* v8.7 · O seletor de mes subiu mais um pouco: agora fica na linha do
+   "SEUS RESULTADOS", alinhado a direita. Assim ele (e o calendario que abre
+   ao tocar nele) fica mais longe da cabeca do Papai Noel. */
+body.evo-month-raised .dashboard-heading { position: relative; }
+body.evo-month-raised .dashboard-title-row > .month-selector-inline { position: absolute; right: 0; top: -11px; margin: 0; z-index: 2; }
