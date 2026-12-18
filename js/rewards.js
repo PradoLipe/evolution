@@ -1,4 +1,4 @@
-// js/rewards.js — EVOLUTION v8.7 · "Sua evolucao" + novas recompensas
+// js/rewards.js — EVOLUTION v8.8 (barra em etapas: ritmo -> mes anterior -> recorde; aviso inferior some de verdade) · "Sua evolucao" + novas recompensas
 // ------------------------------------------------------------------
 // 1. Card "Sua evolucao" (no lugar da antiga Meta): compara o mes atual com
 //    o mes anterior do PROPRIO usuario, calculado sozinho pelos registros.
@@ -87,6 +87,7 @@
     function wantSc() {
         const st = bar.st; if (!st) return 1;
         if (!(st.prevTotal > 0)) return Math.max(bar.b * 1.15, 1);
+        if (st.prevSame > 0 && bar.b < st.prevSame) return st.prevSame; // etapa 1: alcancar o ritmo
         if (bar.b < st.prevTotal) return st.prevTotal;
         if (hasRec(st) && bar.b < st.rec) return st.rec * 1.04;
         return Math.max(bar.b * 1.03, (hasRec(st) ? st.rec : st.prevTotal) * 1.04);
@@ -109,7 +110,7 @@
             h: d >= 0 ? `Você está <b>${M(app, d)} à frente</b> de ${st.prevName}` : `Faltam <b>${M(app, -d)}</b> para alcançar o ritmo de ${st.prevName}`,
             behind: d < 0,
             s: `Até ${st.sameDay} de ${st.prevName} você tinha <b>${M(app, st.prevSame)}</b>. Hoje você tem <b>${M(app, b)}</b>.`,
-            pct: Math.floor(b / st.prevTotal * 100) + '% de ' + st.prevName
+            pct: d < 0 ? Math.floor(b / st.prevSame * 100) + '% do ritmo' : Math.floor(b / st.prevTotal * 100) + '% de ' + st.prevName + ' inteiro'
         };
     }
     function renderBar() {
@@ -122,12 +123,13 @@
         const pp = !first && b >= st.prevTotal, hr = hasRec(st), pr = hr && b >= st.rec;
         const show = (id, on) => { const el = $(id); if (el) el.hidden = !on; };
         const label = (id, t, ok) => { const el = $(id); if (!el) return; el.classList.toggle('ok', !!ok); const s = el.querySelector('span'); if (s && s.textContent !== t) s.textContent = t; };
-        show('evoMkDay', !first && !pp); setL('evoMkDay', pct(st.prevSame)); label('evoMkDay', `${st.sameDay} de ${st.prevName.slice(0, 3)}`);
+        const pace = !first && b >= st.prevSame; // ja alcancou o ritmo: o alvo vira o mes anterior inteiro
+        show('evoMkDay', pace && !pp); setL('evoMkDay', pct(st.prevSame)); label('evoMkDay', `✓ ritmo ${st.sameDay}/${st.prevName.slice(0, 3)}`, true);
         show('evoMkPrev', pp); setL('evoMkPrev', pct(st.prevTotal)); label('evoMkPrev', '✓ ' + st.prevName, true);
         show('evoMkRec', pp && hr); setL('evoMkRec', pct(st.rec)); label('evoMkRec', pr ? '✓ recorde' : 'recorde', pr);
-        show('evoEnd', !first && !pp); const end = $('evoEnd'); if (end) end.textContent = `${st.prevName} inteiro`;
+        show('evoEnd', !first && !pp); const end = $('evoEnd'); if (end) end.textContent = pace ? `${st.prevName} inteiro` : `ritmo de ${st.sameDay}/${st.prevName.slice(0, 3)}`;
         const hd = $('rwHudD'), hp = $('rwHudP'), hr2 = $('rwHudR');
-        if (hd) { hd.style.display = !first && !pp ? '' : 'none'; hd.style.left = pct(st.prevSame); }
+        if (hd) { hd.style.display = pace && !pp ? '' : 'none'; hd.style.left = pct(st.prevSame); }
         if (hp) { hp.style.display = pp ? '' : 'none'; hp.style.left = pct(st.prevTotal); }
         if (hr2) { hr2.style.display = pp && hr ? '' : 'none'; hr2.style.left = pct(st.rec); hr2.classList.toggle('ok', pr); }
         const T = texts(app, st, b);
@@ -136,7 +138,7 @@
         const p = $('evoPct'); if (p) p.textContent = T.pct;
         const hs = $('rwHudSub'); if (hs) hs.textContent = T.h.replace(/<\/?b>/g, '');
         const lb = $('evoLgB'); if (lb) lb.textContent = M(app, b);
-        const lp = $('evoLgP'); if (lp) lp.textContent = M(app, bar.pb);
+        const lp = $('evoLgP'); if (lp) { lp.textContent = M(app, bar.pb); const w = lp.parentElement; if (w) w.hidden = !(bar.pb >= .5); }
     }
     function tick() {
         try {
@@ -255,9 +257,14 @@
     function toast(html) {
         toastQ = toastQ.then(async () => {
             const t = $('rwToast'); if (!t) return; $('rwToastTx').innerHTML = html;
-            await tw(420, k => { t.style.transform = `translate(-50%,${260 - 260 * k}%)`; }, back);
-            await wait(1900);
-            await tw(320, k => { t.style.transform = `translate(-50%,${260 * k}%)`; }, k => k * k);
+            // distancia em px ate sair inteiro da tela (antes era % da altura do aviso e sobrava um pedaco atras do menu)
+            const off = () => t.offsetHeight + (parseFloat(getComputedStyle(t).bottom) || 0) + 40;
+            t.style.visibility = 'visible'; t.style.opacity = '1';
+            try {
+                await tw(420, k => { t.style.transform = `translate(-50%,${off() * (1 - k)}px)`; }, back);
+                await wait(1900);
+                await tw(320, k => { t.style.transform = `translate(-50%,${off() * k}px)`; t.style.opacity = String(1 - k); }, k => k * k);
+            } finally { t.style.visibility = 'hidden'; t.style.opacity = '0'; t.style.transform = ''; }
         }).catch(() => { });
     }
 

@@ -30,7 +30,7 @@
 .evo-mk.day span { color: var(--success); }
 .evo-mk.ok::before { background: var(--success); opacity: 1; }
 .evo-mk.ok span { color: #fff; background: var(--success); }
-.evo-mk[hidden], .evo-end[hidden] { display: none; }
+.evo-mk[hidden], .evo-end[hidden], .evo-legend span[hidden] { display: none; }
 .evo-end { position: absolute; right: 0; top: 100%; margin-top: 6px; font-size: .68rem; font-weight: 700; color: var(--text-muted); }
 .evo-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .74rem; color: var(--text-muted); }
 .evo-legend span { display: flex; align-items: center; gap: 6px; }
@@ -78,7 +78,7 @@
 .rw-hud-sub { grid-column: 1/-1; font-size: .74rem; color: #cfe9e3; font-weight: 600; }
 
 /* ---------- mensagem de baixo ---------- */
-.rw-toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 955; transform: translate(-50%,260%); background: #0e2f29; color: #fff; border-radius: 16px; padding: 12px 16px; font-size: .86rem; font-weight: 600; line-height: 1.35; display: flex; align-items: center; gap: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.25); width: max-content; max-width: calc(100% - 28px); pointer-events: none; }
+.rw-toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 955; transform: translate(-50%,calc(100% + 160px)); visibility: hidden; opacity: 0; background: #0e2f29; color: #fff; border-radius: 16px; padding: 12px 16px; font-size: .86rem; font-weight: 600; line-height: 1.35; display: flex; align-items: center; gap: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.25); width: max-content; max-width: calc(100% - 28px); pointer-events: none; }
 .rw-toast b { color: #7be5cb; }
 .rw-toast svg { width: 22px; height: 22px; flex: none; }
 @media (min-width: 1100px) { .rw-toast { bottom: 28px; } }
