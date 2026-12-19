@@ -1,5 +1,5 @@
 /* ============================================================
-   EVOLUTION v8.7 · "Sua evolucao" + novas recompensas (js/rewards.js)
+   EVOLUTION v8.9 · "Sua evolucao" + novas recompensas (js/rewards.js)
    Substitui a antiga Meta de Recebimento.
    ============================================================ */
 
@@ -13,9 +13,9 @@
 .evo-headline { margin: 10px 0 2px; font-size: 1.18rem; line-height: 1.22; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
 .evo-headline b { color: var(--success); font-variant-numeric: tabular-nums; }
 .evo-headline.behind b { color: var(--info); }
-.evo-sub { margin: 0; font-size: .8rem; line-height: 1.45; color: var(--text-muted); }
+.evo-sub { margin: 4px 0 0; font-size: .8rem; line-height: 1.45; color: var(--text-muted); }
 .evo-sub b { color: var(--text); font-variant-numeric: tabular-nums; }
-.evo-track-wrap { position: relative; margin: 32px 0 30px; }
+.evo-track-wrap { position: relative; margin: 18px 0 0; }
 .evo-track { position: relative; height: 13px; border-radius: 999px; background: var(--border); overflow: hidden; }
 .evo-fill-b, .evo-fill-p { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 999px; }
 .evo-fill-b { background: linear-gradient(90deg,#4f86c0,#2b5f93); }
@@ -98,3 +98,24 @@
 
 /* config: so sobrou o PDF no grid */
 .config-buttons-grid.single { grid-template-columns: 1fr; }
+
+/* ---------- v8.9: meta com valor, selos de etapa ---------- */
+.evo-mk { top: -4px; height: 21px; }
+.evo-mk span { display: none; }
+.evo-scale { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 9px; font-size: .74rem; color: var(--text-muted); }
+.evo-now { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; min-width: 0; }
+.evo-now b, .evo-goal { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; }
+.evo-now i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+.evo-now i.b { background: #2b5f93; } .evo-now i.p { background: #d39a2a; }
+.evo-paid { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; }
+.evo-paid[hidden], .evo-goal[hidden], .evo-steps[hidden] { display: none; }
+.evo-goal { flex: none; font-size: .78rem; padding: 3px 9px; border-radius: 999px; background: var(--border); white-space: nowrap; }
+.evo-steps { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.evo-step { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: .72rem; font-weight: 700; color: var(--text-muted); border: 1px solid var(--border); line-height: 1.2; transition: background .4s, color .4s, border-color .4s; }
+.evo-step svg { width: 12px; height: 12px; flex: none; }
+.evo-step.done { color: var(--success); background: rgba(17,134,95,.12); border-color: transparent; }
+.evo-step.cur { color: var(--info); border-color: currentColor; background: rgba(43,95,147,.08); }
+.evo-sep { color: var(--text-muted); opacity: .6; font-weight: 700; font-size: .8rem; }
+.evo-card.first .evo-track-wrap { margin-bottom: 0; }
+.evo-headline b, .evo-sub b { white-space: nowrap; }
+.evo-paid { margin-left: 0; }

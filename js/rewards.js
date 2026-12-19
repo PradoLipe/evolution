@@ -1,4 +1,4 @@
-// js/rewards.js — EVOLUTION v8.8 (barra em etapas: ritmo -> mes anterior -> recorde; aviso inferior some de verdade) · "Sua evolucao" + novas recompensas
+// js/rewards.js — EVOLUTION v8.9 (barra em etapas com selos, meta com valor, linha de apoio: R$/dia ou projecao) · "Sua evolucao" + novas recompensas
 // ------------------------------------------------------------------
 // 1. Card "Sua evolucao" (no lugar da antiga Meta): compara o mes atual com
 //    o mes anterior do PROPRIO usuario, calculado sozinho pelos registros.
@@ -94,24 +94,71 @@
     }
     function setW(id, v) { const el = $(id); if (el) el.style.width = v; }
     function setL(id, v) { const el = $(id); if (el) el.style.left = v; }
+    // etapa atual: 0 primeiro mes, 1 abaixo do ritmo, 2 a frente do ritmo, 3 passou o mes anterior (falta recorde), 4 recorde
+    function stageOf(st, b) {
+        if (!(st.prevTotal > 0)) return 0;
+        const hr = hasRec(st);
+        if (b >= st.prevTotal) return hr && b < st.rec ? 3 : 4;
+        return st.prevSame > 0 && b < st.prevSame ? 1 : 2;
+    }
     function texts(app, st, b) {
-        const first = !(st.prevTotal > 0);
-        if (first) return {
-            h: `Seu primeiro mês no Evolution`, behind: false,
+        const stage = stageOf(st, b);
+        if (stage === 0) return {
+            stage, h: `Seu primeiro mês no Evolution`, behind: false,
             s: `Tudo o que você registrar em ${st.curName} vira a sua base. A partir do mês que vem você acompanha sua evolução aqui.`,
-            pct: `${M(app, b)} produzidos`
+            pct: `${M(app, b)} produzidos`, goal: null
         };
-        const pp = b >= st.prevTotal, hr = hasRec(st), pr = hr && b >= st.rec;
-        if (pr) return { h: `Novo recorde: <b>${M(app, b - st.rec)}</b> acima do seu melhor mês`, s: `${cap(st.curName)} já é o seu melhor mês no Evolution.`, pct: cap(st.curName) };
-        if (pp && !hr) return { h: `Novo recorde: <b>${M(app, b - st.prevTotal)}</b> acima de ${st.prevName}`, s: `${cap(st.curName)} já é o seu melhor mês no Evolution.`, pct: cap(st.curName) };
-        if (pp) return { h: `Você já superou ${st.prevName} em <b>${M(app, b - st.prevTotal)}</b>`, s: `Faltam <b>${M(app, st.rec - b)}</b> para bater seu recorde de ${st.recName}.`, pct: `${st.curName} × recorde` };
-        const d = b - st.prevSame;
+        const prev = st.prevName, p3 = prev.slice(0, 3);
+        const dim = st.day + st.daysLeft, left = st.daysLeft + 1; // dias que restam contando hoje
+        const proj = st.day >= 5 ? b / st.day * dim : null; // projecao so depois de alguns dias
+        const need = (gap, alvo) => left <= 1
+            ? `Último dia do mês: faltam <b>${M(app, gap)}</b> para ${alvo}.`
+            : `Faltam <b>${M(app, gap)}</b> para ${alvo}: <b>${M(app, gap / left)}/dia</b> até o dia ${dim}.`;
+        if (stage === 4) return {
+            stage, h: hasRec(st) ? `Novo recorde: <b>${M(app, b - st.rec)}</b> acima do seu melhor mês` : `Novo recorde: <b>${M(app, b - st.prevTotal)}</b> acima de ${prev}`,
+            s: proj && proj > b + 1 && left > 1 ? `Nesse ritmo você fecha ${st.curName} com <b>${M(app, proj)}</b>.` : `${cap(st.curName)} já é o seu melhor mês. Cada serviço aumenta o recorde.`,
+            pct: '🏆 Melhor mês', goal: null
+        };
+        if (stage === 3) return {
+            stage, h: `Você já superou ${prev} em <b>${M(app, b - st.prevTotal)}</b>`,
+            s: proj && proj >= st.rec ? `Nesse ritmo você fecha com <b>${M(app, proj)}</b> e bate seu recorde de ${st.recName} 🔥` : need(st.rec - b, `bater seu recorde de ${st.recName}`),
+            pct: Math.floor(b / st.rec * 100) + '% do recorde', goal: '🏆 ' + M(app, st.rec)
+        };
+        if (stage === 2) {
+            const d = b - st.prevSame;
+            return {
+                stage, h: d >= .5 ? `Você está <b>${M(app, d)} à frente</b> do ritmo de ${prev}` : `Você alcançou o ritmo de ${prev}`,
+                s: proj && proj >= st.prevTotal ? `Nesse ritmo você fecha com <b>${M(app, proj)}</b> e supera ${prev} 🔥` : need(st.prevTotal - b, `passar ${prev}`),
+                pct: Math.floor(b / st.prevTotal * 100) + '% de ' + prev, goal: '🏁 ' + M(app, st.prevTotal)
+            };
+        }
+        const gap = st.prevSame - b;
+        let tip = '';
+        if (st.avg > 0) {
+            const n = Math.max(1, Math.ceil(gap / st.avg));
+            if (n <= 6) tip = n === 1 ? ' Um serviço e você empata.' : ` Uns ${n} serviços e você empata.`;
+        }
         return {
-            h: d >= 0 ? `Você está <b>${M(app, d)} à frente</b> de ${st.prevName}` : `Faltam <b>${M(app, -d)}</b> para alcançar o ritmo de ${st.prevName}`,
-            behind: d < 0,
-            s: `Até ${st.sameDay} de ${st.prevName} você tinha <b>${M(app, st.prevSame)}</b>. Hoje você tem <b>${M(app, b)}</b>.`,
-            pct: d < 0 ? Math.floor(b / st.prevSame * 100) + '% do ritmo' : Math.floor(b / st.prevTotal * 100) + '% de ' + st.prevName + ' inteiro'
+            stage, behind: true, h: `Você está a <b>${M(app, gap)}</b> do ritmo de ${prev}`,
+            s: `Até ${st.sameDay}/${p3} você tinha <b>${M(app, st.prevSame)}</b>.` + tip,
+            pct: Math.floor(b / st.prevSame * 100) + '% do ritmo', goal: '🏁 ' + M(app, st.prevSame)
         };
+    }
+    function stepsHtml(st, stage) {
+        if (stage === 0) return '';
+        const CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        const hr = hasRec(st);
+        const list = [];
+        if (st.prevSame > 0) list.push({ l: 'Ritmo', done: stage >= 2 });
+        list.push({ l: cap(st.prevName), done: stage >= 3 });
+        list.push({ l: 'Recorde', done: stage >= 4 });
+        if (!hr && list.length > 1) { /* sem recorde antigo: passar o mes anterior ja e o recorde */ list[list.length - 2].done = stage >= 3; }
+        let cur = false;
+        return list.map((it, i) => {
+            let c = 'next';
+            if (it.done) c = 'done'; else if (!cur) { c = 'cur'; cur = true; }
+            return (i ? '<span class="evo-sep" aria-hidden="true">›</span>' : '') + `<span class="evo-step ${c}">${c === 'done' ? CK : ''}${it.l}</span>`;
+        }).join('');
     }
     function renderBar() {
         const st = bar.st, app = bar.app; if (!st || !app) return;
@@ -124,10 +171,9 @@
         const show = (id, on) => { const el = $(id); if (el) el.hidden = !on; };
         const label = (id, t, ok) => { const el = $(id); if (!el) return; el.classList.toggle('ok', !!ok); const s = el.querySelector('span'); if (s && s.textContent !== t) s.textContent = t; };
         const pace = !first && b >= st.prevSame; // ja alcancou o ritmo: o alvo vira o mes anterior inteiro
-        show('evoMkDay', pace && !pp); setL('evoMkDay', pct(st.prevSame)); label('evoMkDay', `✓ ritmo ${st.sameDay}/${st.prevName.slice(0, 3)}`, true);
+        show('evoMkDay', pace && !pp); setL('evoMkDay', pct(st.prevSame)); label('evoMkDay', 'ritmo', true);
         show('evoMkPrev', pp); setL('evoMkPrev', pct(st.prevTotal)); label('evoMkPrev', '✓ ' + st.prevName, true);
         show('evoMkRec', pp && hr); setL('evoMkRec', pct(st.rec)); label('evoMkRec', pr ? '✓ recorde' : 'recorde', pr);
-        show('evoEnd', !first && !pp); const end = $('evoEnd'); if (end) end.textContent = pace ? `${st.prevName} inteiro` : `ritmo de ${st.sameDay}/${st.prevName.slice(0, 3)}`;
         const hd = $('rwHudD'), hp = $('rwHudP'), hr2 = $('rwHudR');
         if (hd) { hd.style.display = pace && !pp ? '' : 'none'; hd.style.left = pct(st.prevSame); }
         if (hp) { hp.style.display = pp ? '' : 'none'; hp.style.left = pct(st.prevTotal); }
@@ -138,7 +184,10 @@
         const p = $('evoPct'); if (p) p.textContent = T.pct;
         const hs = $('rwHudSub'); if (hs) hs.textContent = T.h.replace(/<\/?b>/g, '');
         const lb = $('evoLgB'); if (lb) lb.textContent = M(app, b);
-        const lp = $('evoLgP'); if (lp) { lp.textContent = M(app, bar.pb); const w = lp.parentElement; if (w) w.hidden = !(bar.pb >= .5); }
+        const lp = $('evoLgP'); if (lp) lp.textContent = M(app, bar.pb);
+        const pw = $('evoPaid'); if (pw) pw.hidden = !(bar.pb >= .5);
+        const g = $('evoGoal'); if (g) { g.hidden = !T.goal; if (T.goal && g.textContent !== T.goal) g.textContent = T.goal; }
+        const sp = $('evoSteps'); if (sp) { const key = T.stage + '|' + st.prevName + '|' + hasRec(st) + '|' + (st.prevSame > 0); if (sp.dataset.k !== key) { sp.dataset.k = key; sp.innerHTML = stepsHtml(st, T.stage); sp.hidden = !T.stage; } }
     }
     function tick() {
         try {
@@ -346,7 +395,7 @@
         if (!(st.prevTotal > 0)) return `${M(app, st.B)} em ${st.curName} até agora`;
         if (st.B >= st.prevTotal) return `<b>${M(app, st.B - st.prevTotal)}</b> acima de ${st.prevName}`;
         const d = st.B - st.prevSame;
-        return d >= 0 ? `agora você está <b>${M(app, d)} à frente</b> de ${st.prevName}` : `faltam <b>${M(app, -d)}</b> para o ritmo de ${st.prevName}`;
+        return d >= 0 ? `agora você está <b>${M(app, d)} à frente</b> do ritmo de ${st.prevName}` : `você está a <b>${M(app, -d)}</b> do ritmo de ${st.prevName}`;
     }
 
     // ---------- 1. salvar producao ----------
