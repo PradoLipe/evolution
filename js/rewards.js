@@ -260,27 +260,91 @@
     const plural = (n, s, p) => n === 1 ? s : p;
     function entriesOf(app) { return (Array.isArray(app.entries) ? app.entries : []).filter(e => e && typeof e.data === 'string' && e.data.length >= 10); }
 
+    // v9.0b: no lugar da sequencia de semanas (quase todo mundo trabalha toda semana):
+    // posicao do mes no ranking do proprio usuario + "dica do dia" que muda a cada dia
+    // (numero redondo, quanto falta pra subir no ranking e curiosidades dos proprios dados).
+    const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+    const mil = v => 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
     function pulseOf(app, st) {
-        const all = entriesOf(app), curW = weekKey(isoDate(nowManaus()));
-        const weeks = new Set(); let week = 0;
-        for (const e of all) { const k = weekKey(e.data); weeks.add(k); if (k === curW) week += (Number(e.bruto) || 0) / 100; }
-        let w = curW, open = false, n = 0;
-        if (!weeks.has(w)) { open = true; w = weekBack(w); }
-        while (weeks.has(w) && n < 520) { n++; w = weekBack(w); }
-        return { n, open, week };
+        const all = entriesOf(app), now = nowManaus(), curW = weekKey(isoDate(now)), year = String(now.getFullYear());
+        const months = {}, wd = [0, 0, 0, 0, 0, 0, 0], curDays = new Set(), prevDays = new Set();
+        let week = 0, yearN = 0, total = 0, curN = 0, prevN = 0, best = 0, bestDay = '';
+        for (const e of all) {
+            const b = (Number(e.bruto) || 0) / 100, mk = e.data.slice(0, 7);
+            months[mk] = (months[mk] || 0) + b; total += b;
+            if (weekKey(e.data) === curW) week += b;
+            if (e.data.slice(0, 4) === year) yearN++;
+            const a = e.data.split('-').map(Number); wd[new Date(a[0], a[1] - 1, a[2]).getDay()]++;
+            if (mk === st.cur) { curN++; curDays.add(e.data); if (b > best) { best = b; bestDay = e.data.slice(8, 10); } }
+            else if (mk === st.prev) { prevN++; if (parseInt(e.data.slice(8, 10), 10) <= st.sameDay) prevDays.add(e.data); }
+        }
+        // ranking do mes atual entre os meses do proprio usuario
+        const others = Object.keys(months).filter(k => k !== st.cur && months[k] > 0).map(k => months[k]);
+        const B = st.B;
+        let rank = 0, N = 0, gapUp = 0;
+        if (B > 0) {
+            rank = 1 + others.filter(v => v > B).length; N = others.length + 1;
+            const above = others.filter(v => v > B).sort((x, y) => x - y);
+            if (above.length) gapUp = above[0] - B + .01;
+        }
+        // dicas (money: so aparecem com os valores visiveis)
+        const cn = st.curName, D = [];
+        if (B > 0) { const step = B < 10000 ? 1000 : 5000, alvo = (Math.floor(B / step) + 1) * step; D.push({ m: 1, t: `🎯 Faltam <b>${M(app, alvo - B)}</b> pra bater <b>${mil(alvo)}</b> em ${cn}` }); }
+        if (rank > 1 && gapUp > 0) D.push({ m: 1, t: `🚀 Faltam <b>${M(app, gapUp)}</b> pra ${cn} virar seu <b>${rank - 1 === 1 ? 'melhor mês' : (rank - 1) + 'º melhor mês'}</b>` });
+        if (yearN >= 5) D.push({ t: `📊 Em ${year} você já lançou <b>${yearN} serviços</b>` });
+        if (curN >= 3 && prevN >= 3 && st.prevTotal > 0) {
+            const pct = Math.round(((B / curN) / (st.prevTotal / prevN) - 1) * 100);
+            if (pct >= 3) D.push({ t: `📈 Sua média por serviço subiu <b>${pct}%</b> em relação a ${st.prevName}` });
+            else D.push({ m: 1, t: `⚖️ Sua média por serviço em ${cn}: <b>${M(app, B / curN)}</b>` });
+        }
+        if (best > 0 && curN >= 2) D.push({ m: 1, t: `⭐ Seu maior serviço de ${cn}: <b>${M(app, best)}</b> no dia ${bestDay}` });
+        if (curDays.size >= 2) D.push({ t: `🗓️ <b>${curDays.size} dias</b> trabalhados em ${cn}` + (prevDays.size ? ` (${st.prevName}: ${prevDays.size} no mesmo período)` : '') });
+        if (all.length >= 12) { const mx = Math.max.apply(null, wd), i = wd.indexOf(mx); if (mx / all.length >= .2) D.push({ t: `📅 <b>${DIAS[i]}</b> é o dia da semana em que você mais trabalha` }); }
+        if (Object.keys(months).length >= 2 && total > 0) D.push({ m: 1, t: `💰 Desde que começou no Evolution: <b>${M(app, total)}</b> lançados` });
+        const daily = app.financialValuesVisible !== false ? D : D.filter(d => !d.m);
+        const a = now; const dayN = Math.floor(Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) / 864e5);
+        return { week, rank, N, daily, dayN, cur: st.cur };
     }
     function renderPulse() {
         const el = $('evoPulse'), P0 = bar.pulse, app = bar.app; if (!el || !P0 || !app) return;
-        const key = P0.n + '|' + P0.open + '|' + Math.round(P0.week) + '|' + (app.financialValuesVisible !== false);
+        const L = P0.daily.length, idx = L ? (P0.dayN + (bar.dailyOff || 0)) % L : -1;
+        const key = P0.rank + '|' + P0.N + '|' + Math.round(P0.week) + '|' + idx + '|' + (L ? P0.daily[idx].t : '') + '|' + (bar.dailyMsg || '') + '|' + (app.financialValuesVisible !== false);
         if (el.dataset.k === key) return; el.dataset.k = key;
+        if (!el.dataset.bound) {
+            el.dataset.bound = '1';
+            el.addEventListener('click', ev => {
+                if (!(ev.target.closest && ev.target.closest('.evo-daily'))) return;
+                bar.dailyOff = (bar.dailyOff || 0) + 1; bar.dailyMsg = null; renderPulse();
+                const d = el.querySelector('.evo-daily'); if (d) tw(220, k => { d.style.opacity = String(.35 + .65 * k); d.style.transform = `translateX(${8 * (1 - k)}px)`; }).then(() => { d.style.transform = ''; });
+            });
+        }
         let left = '';
-        if (P0.n >= 1) {
-            const txt = P0.open ? `<b>${P0.n}</b> ${plural(P0.n, 'semana', 'semanas')} · continue esta semana`
-                : P0.n === 1 ? `1ª semana da sequência` : `<b>${P0.n}</b> semanas seguidas`;
-            left = `<span class="evo-streak${P0.open ? ' open' : ''}">🔥 ${txt}</span>`;
+        // so mostra no podio (1o ao 3o) e nunca como 'ultimo' — no comeco do mes ele aparece quando o mes entra no top 3
+        if (P0.rank >= 1 && (P0.rank === 1 || (P0.rank <= 3 && P0.rank < P0.N))) {
+            const r = P0.rank, med = r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : '📈';
+            const txt = r === 1 ? (P0.N === 1 ? 'Seu <b>1º mês</b> no Evolution' : '<b>Melhor mês</b> da sua história') : `<b>${r}º</b> melhor mês de ${P0.N}`;
+            left = `<span class="evo-rank${r <= 3 ? ' top' : ''}">${med} ${txt}</span>`;
         }
         const right = P0.week >= .5 ? `<span class="evo-week"><b>+${M(app, P0.week)}</b> nesta semana</span>` : (left ? '<span class="evo-week">Semana nova começando</span>' : '');
-        el.innerHTML = left + right; el.hidden = !(left || right);
+        const dTxt = bar.dailyMsg || (L ? P0.daily[idx].t : '');
+        const daily = dTxt ? `<button type="button" class="evo-daily${bar.dailyMsg ? ' msg' : ''}" aria-label="Próxima dica"><span>${dTxt}</span>${L > 1 && !bar.dailyMsg ? '<i aria-hidden="true">›</i>' : ''}</button>` : '';
+        el.innerHTML = (left || right ? `<div class="evo-pulse-row">${left}${right}</div>` : '') + daily;
+        el.hidden = !(left || right || daily);
+    }
+    // subiu no ranking (ex.: depois de salvar um servico): brilho no selo do ranking + aviso
+    function checkRank() {
+        const P0 = bar.pulse, app = bar.app; if (!P0 || !app || !(P0.rank >= 1)) return;
+        const k = `evo_rank_${app.currentUserId || 'x'}_${P0.cur}`;
+        let r0 = null; try { const v = localStorage.getItem(k); r0 = v == null ? null : parseInt(v, 10); } catch (e) { }
+        const save = () => { try { localStorage.setItem(k, String(P0.rank)); } catch (e) { } };
+        if (r0 == null || !(P0.rank < r0)) { if (r0 !== P0.rank) save(); return; }
+        if (!canSee($('evoCard'))) return; // mostra quando o card aparecer
+        save(); ensureDom();
+        bar.dailyMsg = P0.rank === 1 ? `🏆 <b>Subiu!</b> ${cap(bar.st.curName)} agora é o seu <b>melhor mês</b>` : `🚀 <b>Subiu!</b> ${cap(bar.st.curName)} agora é seu <b>${P0.rank}º melhor mês</b>`;
+        renderPulse();
+        const pill = document.querySelector('#evoPulse .evo-rank');
+        if (pill) { const c = mid(pill); bump(pill, .12, 420); burst(c.x, c.y, 22, ['#f2c14e', '#fff3c4', '#7be5cb'], { sp: 4, g: .08, shape: ['star', 'dot'], z: 7, life: 36 }); buzz([15, 40, 25]); }
+        clearTimeout(bar.dailyMsgT); bar.dailyMsgT = setTimeout(() => { bar.dailyMsg = null; renderPulse(); }, 5000);
     }
 
     const SICO = {
@@ -374,6 +438,7 @@
     // selos que ficaram prontos depois da abertura (ex.: depois de salvar ou marcar pago)
     function checkSelos() {
         if (!bar.sel || bar.intro !== 'done') return;
+        checkRank();
         const st0 = selLoad();
         if (st0 === null) { selSave(new Set(bar.sel.list.filter(s => s.done).map(s => s.id))); renderSelos(); return; } // 1a vez: so guarda
         const stored = st0;
