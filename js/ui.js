@@ -421,12 +421,31 @@
                 }
             });
 
+            // v9.0: no "Todos" de 2027 em diante, o card Pendente continua mostrando
+            // TODOS os pendentes (como sempre foi), inclusive os de anos anteriores —
+            // ex.: servicos de dezembro que so sao pagos em janeiro. Bruto, Liquido e
+            // Recebido seguem so com o ano escolhido, e o PDF (por data) nao muda.
+            let carried = 0;
+            const carriedYears = new Set();
+            if (mode === 'all' && cycleYear >= FIRST_ANNUAL_CYCLE_YEAR) {
+                allEntries.forEach(e => {
+                    if (e.pago) return;
+                    const y = parseInt(String(e.data || '').slice(0, 4), 10);
+                    if (!Number.isFinite(y) || y >= cycleYear) return;
+                    p += Number(e.liquido) || 0;
+                    cp++;
+                    carried++;
+                    carriedYears.add(y);
+                });
+            }
+
             this.updateFinancialVisibilityControl();
             document.getElementById('dashBruto').textContent = this.formatFinancialMoney(tb);
             document.getElementById('dashLiq').textContent = this.formatFinancialMoney(tl);
             document.getElementById('dashPend').textContent = this.formatFinancialMoney(p);
             document.getElementById('dashPago').textContent = this.formatFinancialMoney(pg);
-            document.getElementById('countPend').textContent = `${cp} serviço${cp !== 1 ? 's' : ''}`;
+            const carriedLabel = carriedYears.size === 1 ? `de ${[...carriedYears][0]}` : 'de anos anteriores';
+            document.getElementById('countPend').textContent = `${cp} serviço${cp !== 1 ? 's' : ''}` + (carried ? ` · ${carried} ${carriedLabel}` : '');
             document.getElementById('countPago').textContent = `${cpg} serviço${cpg !== 1 ? 's' : ''}`;
 
             const brutoMeta = document.querySelector('#cardBruto .stat-meta');

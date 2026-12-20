@@ -119,3 +119,36 @@
 .evo-card.first .evo-track-wrap { margin-bottom: 0; }
 .evo-headline b, .evo-sub b { white-space: nowrap; }
 .evo-paid { margin-left: 0; }
+
+
+/* ============================================================
+   v9.0 · Sua evolucao: voce x fantasma, sequencia, selos, falta pouco
+   ============================================================ */
+.evo-me, .evo-ghost { position: absolute; top: -2px; width: 17px; height: 17px; margin-left: -8.5px; border-radius: 50%; pointer-events: none; }
+.evo-me { z-index: 2; background: #fff; border: 3px solid #2b5f93; box-shadow: 0 0 0 3px rgba(43,95,147,.2), 0 2px 6px rgba(0,0,0,.25); }
+.evo-ghost { z-index: 1; border: 2px dashed var(--text-muted); background: var(--glass); opacity: .85; }
+.evo-ghost span { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: .6rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.evo-ghost.passed { opacity: .4; }
+.evo-me[hidden], .evo-ghost[hidden], .evo-pulse[hidden] { display: none; }
+
+.evo-pulse { display: flex; justify-content: space-between; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin-top: 12px; font-size: .74rem; color: var(--text-muted); }
+.evo-streak { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-weight: 700; color: #d9771f; background: rgba(232,137,43,.13); }
+.evo-streak b { font-variant-numeric: tabular-nums; }
+.evo-streak.open { color: var(--text-muted); background: var(--border); }
+.evo-week b { color: var(--success); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.evo-selos { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.evo-selos-head { display: flex; justify-content: space-between; align-items: baseline; font-size: .72rem; font-weight: 700; color: var(--text-muted); }
+.evo-selos-head b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.evo-selos-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.evo-selo { width: 36px; height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; border: 1.5px dashed var(--border); background: transparent; color: var(--text-muted); opacity: .6; }
+.evo-selo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.evo-selo.next { opacity: 1; border-style: solid; border-color: var(--info); color: var(--info); }
+.evo-selo.done { opacity: 1; border: 0; color: #5a3a06; background: radial-gradient(circle at 35% 30%,#fff1b8,#f2c84b 55%,#c99325); box-shadow: 0 3px 10px rgba(210,160,40,.35), inset 0 -2px 0 rgba(0,0,0,.12); }
+.evo-selo.sel { outline: 2px solid var(--accent); outline-offset: 2px; }
+.evo-selos-tip { margin: 9px 0 0; min-height: 2.8em; font-size: .76rem; line-height: 1.4; color: var(--text-muted); }
+.evo-selos-tip b { color: var(--text); }
+body .evo-card.near { border-color: rgba(231,176,74,.6); }
+.evo-ghost.edge span { left: auto; right: -3px; transform: none; }
+/* produzido e pago sempre em linhas separadas: a altura do card nao muda enquanto os numeros sobem */
+.evo-paid { flex-basis: 100%; }

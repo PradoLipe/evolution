@@ -1,4 +1,4 @@
-// js/rewards.js — EVOLUTION v8.9 (barra em etapas com selos, meta com valor, linha de apoio: R$/dia ou projecao) · "Sua evolucao" + novas recompensas
+// js/rewards.js — EVOLUTION v9.0 (abertura com barra enchendo, fantasma do mes passado, selos do mes, sequencia de semanas, falta pouco) · antes v8.9 (barra em etapas com selos, meta com valor, linha de apoio: R$/dia ou projecao) · "Sua evolucao" + novas recompensas
 // ------------------------------------------------------------------
 // 1. Card "Sua evolucao" (no lugar da antiga Meta): compara o mes atual com
 //    o mes anterior do PROPRIO usuario, calculado sozinho pelos registros.
@@ -83,14 +83,17 @@
     const hasRec = st => st.prevTotal > 0 && st.rec > st.prevTotal + .5;
 
     // ---------- barra "Sua evolucao" (card + miniatura do painel) ----------
-    const bar = { b: 0, pb: 0, sc: 1, gb: 0, gpb: 0, run: false, ready: false, st: null, app: null, waiters: [] };
+    const bar = { b: 0, pb: 0, sc: 1, gb: 0, gpb: 0, run: false, ready: false, st: null, app: null, waiters: [],
+        // v9.0: intro = 'pending' (esperando o card aparecer) | 'running' (enchendo) | 'done'
+        intro: 'done', tv: 0, tpv: 0, sel: null, pulse: null, selWait: new Set(), selTip: null, selMsg: null, selPend: false, side: null, nearDone: {} };
     function wantSc() {
         const st = bar.st; if (!st) return 1;
-        if (!(st.prevTotal > 0)) return Math.max(bar.b * 1.15, 1);
-        if (st.prevSame > 0 && bar.b < st.prevSame) return st.prevSame; // etapa 1: alcancar o ritmo
-        if (bar.b < st.prevTotal) return st.prevTotal;
-        if (hasRec(st) && bar.b < st.rec) return st.rec * 1.04;
-        return Math.max(bar.b * 1.03, (hasRec(st) ? st.rec : st.prevTotal) * 1.04);
+        const bv = bar.intro !== 'done' ? bar.tv : bar.b; // v9.0
+        if (!(st.prevTotal > 0)) return Math.max(bv * 1.15, 1);
+        if (st.prevSame > 0 && bv < st.prevSame) return st.prevSame; // etapa 1: alcancar o ritmo
+        if (bv < st.prevTotal) return st.prevTotal;
+        if (hasRec(st) && bv < st.rec) return st.rec * 1.04;
+        return Math.max(bv * 1.03, (hasRec(st) ? st.rec : st.prevTotal) * 1.04);
     }
     function setW(id, v) { const el = $(id); if (el) el.style.width = v; }
     function setL(id, v) { const el = $(id); if (el) el.style.left = v; }
@@ -119,27 +122,28 @@
             s: proj && proj > b + 1 && left > 1 ? `Nesse ritmo você fecha ${st.curName} com <b>${M(app, proj)}</b>.` : `${cap(st.curName)} já é o seu melhor mês. Cada serviço aumenta o recorde.`,
             pct: '🏆 Melhor mês', goal: null
         };
+        const near1 = gap => st.avg > 0 && gap > 0 && gap <= st.avg; // v9.0: um servico medio resolve
         if (stage === 3) return {
-            stage, h: `Você já superou ${prev} em <b>${M(app, b - st.prevTotal)}</b>`,
-            s: proj && proj >= st.rec ? `Nesse ritmo você fecha com <b>${M(app, proj)}</b> e bate seu recorde de ${st.recName} 🔥` : need(st.rec - b, `bater seu recorde de ${st.recName}`),
+            stage, near: near1(st.rec - b), h: `Você já superou ${prev} em <b>${M(app, b - st.prevTotal)}</b>`,
+            s: near1(st.rec - b) ? `Falta só <b>1 serviço</b> (${M(app, st.rec - b)}) pra bater seu recorde de ${st.recName} 🔥` : proj && proj >= st.rec ? `Nesse ritmo você fecha com <b>${M(app, proj)}</b> e bate seu recorde de ${st.recName} 🔥` : need(st.rec - b, `bater seu recorde de ${st.recName}`),
             pct: Math.floor(b / st.rec * 100) + '% do recorde', goal: '🏆 ' + M(app, st.rec)
         };
         if (stage === 2) {
             const d = b - st.prevSame;
             return {
-                stage, h: d >= .5 ? `Você está <b>${M(app, d)} à frente</b> do ritmo de ${prev}` : `Você alcançou o ritmo de ${prev}`,
-                s: proj && proj >= st.prevTotal ? `Nesse ritmo você fecha com <b>${M(app, proj)}</b> e supera ${prev} 🔥` : need(st.prevTotal - b, `passar ${prev}`),
+                stage, near: near1(st.prevTotal - b), h: d >= .5 ? `Você está <b>${M(app, d)} à frente</b> do ritmo de ${prev}` : `Você alcançou o ritmo de ${prev}`,
+                s: near1(st.prevTotal - b) ? `Falta só <b>1 serviço</b> (${M(app, st.prevTotal - b)}) pra passar ${prev} 🔥` : proj && proj >= st.prevTotal ? `Nesse ritmo você fecha com <b>${M(app, proj)}</b> e supera ${prev} 🔥` : need(st.prevTotal - b, `passar ${prev}`),
                 pct: Math.floor(b / st.prevTotal * 100) + '% de ' + prev, goal: '🏁 ' + M(app, st.prevTotal)
             };
         }
         const gap = st.prevSame - b;
-        let tip = '';
+        let tip = '', nn = 0;
         if (st.avg > 0) {
-            const n = Math.max(1, Math.ceil(gap / st.avg));
-            if (n <= 6) tip = n === 1 ? ' Um serviço e você empata.' : ` Uns ${n} serviços e você empata.`;
+            const n = Math.max(1, Math.ceil(gap / st.avg)); nn = n;
+            if (n <= 6) tip = n === 1 ? ' Falta só <b>1 serviço</b> e você empata 🔥' : ` Uns ${n} serviços e você empata.`;
         }
         return {
-            stage, behind: true, h: `Você está a <b>${M(app, gap)}</b> do ritmo de ${prev}`,
+            stage, behind: true, near: nn === 1, h: `Você está a <b>${M(app, gap)}</b> do ritmo de ${prev}`,
             s: `Até ${st.sameDay}/${p3} você tinha <b>${M(app, st.prevSame)}</b>.` + tip,
             pct: Math.floor(b / st.prevSame * 100) + '% do ritmo', goal: '🏁 ' + M(app, st.prevSame)
         };
@@ -171,22 +175,35 @@
         const show = (id, on) => { const el = $(id); if (el) el.hidden = !on; };
         const label = (id, t, ok) => { const el = $(id); if (!el) return; el.classList.toggle('ok', !!ok); const s = el.querySelector('span'); if (s && s.textContent !== t) s.textContent = t; };
         const pace = !first && b >= st.prevSame; // ja alcancou o ritmo: o alvo vira o mes anterior inteiro
-        show('evoMkDay', pace && !pp); setL('evoMkDay', pct(st.prevSame)); label('evoMkDay', 'ritmo', true);
+        show('evoMkDay', false && pace && !pp); // v9.0: o fantasma substitui a marca do ritmo setL('evoMkDay', pct(st.prevSame)); label('evoMkDay', 'ritmo', true);
         show('evoMkPrev', pp); setL('evoMkPrev', pct(st.prevTotal)); label('evoMkPrev', '✓ ' + st.prevName, true);
         show('evoMkRec', pp && hr); setL('evoMkRec', pct(st.rec)); label('evoMkRec', pr ? '✓ recorde' : 'recorde', pr);
         const hd = $('rwHudD'), hp = $('rwHudP'), hr2 = $('rwHudR');
         if (hd) { hd.style.display = pace && !pp ? '' : 'none'; hd.style.left = pct(st.prevSame); }
         if (hp) { hp.style.display = pp ? '' : 'none'; hp.style.left = pct(st.prevTotal); }
         if (hr2) { hr2.style.display = pp && hr ? '' : 'none'; hr2.style.left = pct(st.rec); hr2.classList.toggle('ok', pr); }
-        const T = texts(app, st, b);
+        const T = texts(app, st, bar.intro !== 'done' ? bar.tv : b);
+        card.classList.toggle('near', !!T.near && bar.intro === 'done');
+        // v9.0: voce (bolinha na ponta) x fantasma do mes passado
+        const me = $('evoMe'); if (me) { me.hidden = !(b > .5); me.style.left = pct(b); }
+        const gh = $('evoGhost');
+        if (gh) {
+            const on = !first && st.prevSame > 0 && st.B < st.prevTotal;
+            gh.hidden = !on; gh.style.left = pct(st.prevSame); gh.classList.toggle('edge', st.prevSame / sc > .78);
+            const ahead = b >= st.prevSame - .01; gh.classList.toggle('passed', ahead);
+            const gs = gh.querySelector('span'), gl = 'você em ' + st.prevName.slice(0, 3); if (gs && gs.textContent !== gl) gs.textContent = gl;
+            if (on && bar.side === false && ahead && bar.app && vis(card)) { const c = mid(gh); burst(c.x, c.y, 16, ['#7be5cb', '#ffffff', '#f2c14e'], { sp: 3.4, g: .05, shape: ['star', 'dot'], z: 6, life: 30 }); buzz(10); }
+            bar.side = on ? ahead : null;
+        }
         const h = $('evoHeadline'); if (h) { h.innerHTML = T.h; h.classList.toggle('behind', !!T.behind); }
         const s = $('evoSub'); if (s) s.innerHTML = T.s;
         const p = $('evoPct'); if (p) p.textContent = T.pct;
         const hs = $('rwHudSub'); if (hs) hs.textContent = T.h.replace(/<\/?b>/g, '');
         const lb = $('evoLgB'); if (lb) lb.textContent = M(app, b);
         const lp = $('evoLgP'); if (lp) lp.textContent = M(app, bar.pb);
-        const pw = $('evoPaid'); if (pw) pw.hidden = !(bar.pb >= .5);
+        const pw = $('evoPaid'); if (pw) pw.hidden = !((bar.intro !== 'done' ? bar.tpv : bar.pb) >= .5); // v9.0: nao 'pula' na abertura
         const g = $('evoGoal'); if (g) { g.hidden = !T.goal; if (T.goal && g.textContent !== T.goal) g.textContent = T.goal; }
+        renderPulse(); renderSelos();
         const sp = $('evoSteps'); if (sp) { const key = T.stage + '|' + st.prevName + '|' + hasRec(st) + '|' + (st.prevSame > 0); if (sp.dataset.k !== key) { sp.dataset.k = key; sp.innerHTML = stepsHtml(st, T.stage); sp.hidden = !T.stage; } }
     }
     function tick() {
@@ -198,10 +215,15 @@
             const ws = wantSc(); bar.sc += (ws - bar.sc) * f; if (Math.abs(ws - bar.sc) < .5) bar.sc = ws;
             bar.waiters = bar.waiters.filter(w => { if (bar.b >= w.v - .01) { w.r(); return false; } return true; });
             renderBar();
-            if (bar.b !== bar.gb || bar.pb !== bar.gpb || bar.sc !== ws) raf(tick); else bar.run = false;
+            // v9.0: a abertura conta como pronta quando a barra ja esta visualmente cheia (o finzinho continua suave)
+            if (bar.intro === 'running' && Math.abs(bar.gb - bar.b) <= Math.max(.3, Math.abs(bar.gb) * .008) && Math.abs(bar.gpb - bar.pb) <= Math.max(.3, Math.abs(bar.gpb) * .008)) {
+                bar.intro = 'done'; setTimeout(() => { renderBar(); checkSelos(); pulseNear(); }, 0);
+            }
+            if (bar.b !== bar.gb || bar.pb !== bar.gpb || bar.sc !== ws) raf(tick);
+            else { bar.run = false; if (bar.intro === 'running') { bar.intro = 'done'; renderBar(); checkSelos(); pulseNear(); } }
         } catch (e) { bar.run = false; bar.waiters.forEach(w => w.r()); bar.waiters = []; }
     }
-    function barTo(b, pb) { bar.gb = b; bar.gpb = pb; if (!bar.run) { bar.run = true; raf(tick); } }
+    function barTo(b, pb) { bar.gb = b; bar.gpb = pb; bar.tv = b; bar.tpv = pb; if (bar.intro === 'pending') bar.intro = 'running'; if (!bar.run) { bar.run = true; raf(tick); } }
     const reach = v => new Promise(r => { if (bar.b >= v - .01) r(); else { bar.waiters.push({ v, r }); setTimeout(r, 6000); } });
 
     P.renderEvolution = function () {
@@ -210,14 +232,199 @@
             if (this._rwHold) return; // durante uma comemoracao quem move a barra e a animacao
             const st = this.getEvolutionStats();
             bar.st = st; bar.app = this;
+            bar.sel = selosOf(this, st); bar.pulse = pulseOf(this, st);
             if (!bar.ready || bar.user !== this.currentUserId) {
+                // v9.0: ao abrir o app a barra comeca vazia e enche quando o card aparece na tela
                 bar.ready = true; bar.user = this.currentUserId;
-                bar.b = bar.gb = st.B; bar.pb = bar.gpb = st.PB; bar.sc = wantSc(); renderBar(); return;
+                bar.b = bar.gb = 0; bar.pb = bar.gpb = 0; bar.tv = st.B; bar.tpv = st.PB;
+                bar.intro = 'pending'; bar.side = null; bar.selWait = new Set();
+                bar.sc = wantSc(); renderBar(); watchCard(); tryIntro(); return;
             }
+            if (bar.intro === 'pending') { bar.tv = st.B; bar.tpv = st.PB; bar.sc = wantSc(); renderBar(); tryIntro(); return; }
             barTo(st.B, st.PB);
             renderBar();
+            if (bar.intro === 'done') { checkSelos(); pulseNear(); }
         } catch (e) { /* silencioso */ }
     };
+
+
+    // ================================================================
+    // v9.0 · abertura, selos do mes, sequencia de semanas, falta pouco
+    // ================================================================
+    const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    function weekKey(ds) { // segunda-feira da semana (data local, sem fuso)
+        const a = String(ds).slice(0, 10).split('-').map(Number);
+        const d = new Date(a[0], a[1] - 1, a[2]); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d);
+    }
+    function weekBack(k) { const a = k.split('-').map(Number); const d = new Date(a[0], a[1] - 1, a[2] - 7); return ymd(d); }
+    const plural = (n, s, p) => n === 1 ? s : p;
+    function entriesOf(app) { return (Array.isArray(app.entries) ? app.entries : []).filter(e => e && typeof e.data === 'string' && e.data.length >= 10); }
+
+    function pulseOf(app, st) {
+        const all = entriesOf(app), curW = weekKey(isoDate(nowManaus()));
+        const weeks = new Set(); let week = 0;
+        for (const e of all) { const k = weekKey(e.data); weeks.add(k); if (k === curW) week += (Number(e.bruto) || 0) / 100; }
+        let w = curW, open = false, n = 0;
+        if (!weeks.has(w)) { open = true; w = weekBack(w); }
+        while (weeks.has(w) && n < 520) { n++; w = weekBack(w); }
+        return { n, open, week };
+    }
+    function renderPulse() {
+        const el = $('evoPulse'), P0 = bar.pulse, app = bar.app; if (!el || !P0 || !app) return;
+        const key = P0.n + '|' + P0.open + '|' + Math.round(P0.week) + '|' + (app.financialValuesVisible !== false);
+        if (el.dataset.k === key) return; el.dataset.k = key;
+        let left = '';
+        if (P0.n >= 1) {
+            const txt = P0.open ? `<b>${P0.n}</b> ${plural(P0.n, 'semana', 'semanas')} · continue esta semana`
+                : P0.n === 1 ? `1ª semana da sequência` : `<b>${P0.n}</b> semanas seguidas`;
+            left = `<span class="evo-streak${P0.open ? ' open' : ''}">🔥 ${txt}</span>`;
+        }
+        const right = P0.week >= .5 ? `<span class="evo-week"><b>+${M(app, P0.week)}</b> nesta semana</span>` : (left ? '<span class="evo-week">Semana nova começando</span>' : '');
+        el.innerHTML = left + right; el.hidden = !(left || right);
+    }
+
+    const SICO = {
+        ship: '<path d="M3 15h18l-2.5 4.5h-13z"/><path d="M6 15V9h12v6M12 9V4"/>',
+        cal: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',
+        star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+        run: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>',
+        flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+        trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5c0 3 1.5 4.5 3.5 4.8M16 6h3c0 3-1.5 4.5-3.5 4.8M12 13v4M8.5 20h7l-1-3h-5z"/>',
+        coin: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>'
+    };
+    function selosOf(app, st) {
+        const L = entriesOf(app).filter(e => e.data.slice(0, 7) === st.cur);
+        const curW = weekKey(isoDate(nowManaus())), wk = {};
+        let thisW = 0, top = false, unpaid = 0;
+        for (const e of L) {
+            const k = weekKey(e.data); wk[k] = (wk[k] || 0) + 1; if (k === curW) thisW++;
+            if (st.avg > 0 && (Number(e.bruto) || 0) / 100 >= st.avg * 1.25) top = true;
+            if (!e.pago) unpaid++;
+        }
+        let maxW = 0; for (const k in wk) if (wk[k] > maxW) maxW = wk[k];
+        const first = !(st.prevTotal > 0), stage = stageOf(st, st.B), hr = hasRec(st), cn = st.curName;
+        const faltaS = n => `${plural(n, 'falta', 'faltam')} ${n} ${plural(n, 'serviço', 'serviços')}`;
+        const list = [
+            { id: 'navio', ic: 'ship', name: '1º serviço do mês', done: L.length >= 1, how: `registre seu primeiro serviço de ${cn}`, desc: `primeiro serviço de ${cn} registrado` },
+            { id: 'semana', ic: 'cal', name: 'Semana forte', done: maxW >= 3, how: `${faltaS(Math.max(1, 3 - thisW))} nesta semana`, desc: '3 serviços na mesma semana', near: thisW === 2 },
+            { id: 'top', ic: 'star', name: 'Serviço acima da média', done: top, how: st.avg > 0 ? `um serviço de ${M(app, st.avg * 1.25)} ou mais` : 'um serviço bem acima da sua média', desc: 'um serviço 25% acima da sua média' }
+        ];
+        if (!first) {
+            if (st.prevSame > 0) list.push({ id: 'ritmo', ic: 'run', name: 'No ritmo', done: stage >= 2, how: `${plural(1, 'falta', '')} ${M(app, st.prevSame - st.B)} pro ritmo de ${st.prevName}`, desc: `alcançou o ritmo de ${st.prevName}`, near: st.avg > 0 && st.prevSame - st.B <= st.avg });
+            if (hr) list.push({ id: 'mes', ic: 'flag', name: `Superou ${st.prevName}`, done: stage >= 3, how: `faltam ${M(app, st.prevTotal - st.B)} pra passar ${st.prevName}`, desc: `passou o mês inteiro de ${st.prevName}`, near: st.avg > 0 && st.prevTotal - st.B <= st.avg });
+            const alvo = hr ? st.rec : st.prevTotal;
+            list.push({ id: 'rec', ic: 'trophy', name: 'Recorde', done: stage >= 4, how: `faltam ${M(app, alvo - st.B)} pro seu recorde`, desc: `${cap(cn)} é o seu melhor mês`, near: st.avg > 0 && alvo - st.B <= st.avg });
+        }
+        list.push({ id: 'pago', ic: 'coin', name: 'Mês em dia', done: L.length >= 3 && unpaid === 0, how: L.length < 3 ? 'pelo menos 3 serviços no mês, todos marcados como pagos' : `marque ${unpaid} ${plural(unpaid, 'serviço', 'serviços')} como ${plural(unpaid, 'pago', 'pagos')}`, desc: 'todos os serviços do mês marcados como pagos', near: L.length >= 3 && unpaid === 1 });
+        return { cur: st.cur, month: cn, list };
+    }
+    const lit = s => s.done && bar.intro !== 'pending' && !bar.selWait.has(s.id);
+    function renderSelos() {
+        const box = $('evoSelos'), S = bar.sel, app = bar.app; if (!box || !S || !app) return;
+        const pending = S.list.filter(s => !s.done), nx = pending.find(s => s.near) || pending[0];
+        const tapped = bar.selTip && S.list.find(s => s.id === bar.selTip);
+        const key = S.list.map(s => s.id + (lit(s) ? 1 : 0) + (s.near ? 'n' : '')).join(',') + '|' + (tapped ? tapped.id : '') + '|' + (bar.selMsg || '') + '|' + S.month + '|' + (app.financialValuesVisible !== false) + '|' + (nx ? nx.how : '');
+        if (box.dataset.k === key) return; box.dataset.k = key;
+        if (!box.dataset.bound) {
+            box.dataset.bound = '1';
+            box.addEventListener('click', ev => {
+                const b = ev.target.closest && ev.target.closest('.evo-selo'); if (!b) return;
+                bar.selTip = bar.selTip === b.dataset.s ? null : b.dataset.s; bar.selMsg = null; renderSelos();
+                clearTimeout(bar.selTipT); bar.selTipT = setTimeout(() => { bar.selTip = null; renderSelos(); }, 6000);
+            });
+        }
+        const n = S.list.filter(lit).length;
+        let tip;
+        if (bar.selMsg) tip = bar.selMsg;
+        else if (tapped) tip = tapped.done ? `✓ <b>${tapped.name}</b> · ${tapped.desc}` : `<b>${tapped.name}</b> · ${tapped.how}`;
+        else if (!nx) tip = `🏆 <b>Coleção de ${S.month} completa!</b> Você fez tudo esse mês.`;
+        else tip = `<b>Próximo selo:</b> ${nx.name} · ${nx.how}`;
+        box.innerHTML = `<div class="evo-selos-head"><span>Selos de ${S.month}</span><b>${n}/${S.list.length}</b></div>` +
+            '<div class="evo-selos-row">' + S.list.map(s => `<button type="button" class="evo-selo${lit(s) ? ' done' : ''}${!s.done && nx && s.id === nx.id ? ' next' : ''}${tapped && tapped.id === s.id ? ' sel' : ''}" data-s="${s.id}" aria-label="${esc(s.name)}${s.done ? ' (conquistado)' : ''}"><svg viewBox="0 0 24 24">${SICO[s.ic]}</svg></button>`).join('') + '</div>' +
+            `<p class="evo-selos-tip">${tip}</p>`;
+    }
+    function lightSelo(id, big) {
+        bar.selWait.delete(id); renderSelos();
+        const el = document.querySelector(`#evoSelos .evo-selo[data-s="${id}"]`); if (!el) return;
+        const c = mid(el);
+        tw(big ? 420 : 260, k => { el.style.transform = `scale(${.35 + .65 * k})`; }, back).then(() => { el.style.transform = ''; });
+        if (big) {
+            const s = bar.sel && bar.sel.list.find(x => x.id === id);
+            burst(c.x, c.y, 26, ['#f2c14e', '#fff3c4', '#e7b04a', '#7be5cb'], { sp: 4.6, g: .09, shape: ['star', 'dot'], z: 7, life: 40 });
+            ring(c.x, c.y, '#f2c14e', 10, 52, .6, 3); buzz([15, 40, 25]);
+            if (s) { bar.selMsg = `🎉 <b>Selo novo: ${s.name}!</b> ${cap(s.desc)}.`; renderSelos(); clearTimeout(bar.selMsgT); bar.selMsgT = setTimeout(() => { bar.selMsg = null; renderSelos(); }, 4500); }
+        } else burst(c.x, c.y, 6, ['#f2c14e', '#fff3c4'], { sp: 2.2, g: .05, shape: ['star'], z: 5, life: 20 });
+    }
+    function selKey() { return `evo_selos_${(bar.app && bar.app.currentUserId) || 'x'}_${bar.sel ? bar.sel.cur : ''}`; }
+    function selLoad() { try { const v = localStorage.getItem(selKey()); return v == null ? null : new Set(JSON.parse(v)); } catch (e) { return null; } }
+    function selSave(ids) { try { localStorage.setItem(selKey(), JSON.stringify(Array.from(ids))); } catch (e) { } }
+    function inView(el) { if (!el) return false; const r = el.getBoundingClientRect(); return r.height > 0 && r.top < innerHeight * .85 && r.bottom > innerHeight * .12; }
+    // v9.0: visivel E sem nada por cima (ex.: o aviso de pendentes que abre junto com o app)
+    function canSee(el) {
+        if (!inView(el)) return false;
+        const r = el.getBoundingClientRect();
+        const x = Math.min(innerWidth - 2, Math.max(2, r.left + r.width / 2));
+        const y = Math.min(innerHeight - 2, Math.max(2, (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2));
+        const top = document.elementFromPoint(x, y);
+        return !top || el.contains(top);
+    }
+    let seeT = null;
+    function retrySee() { clearTimeout(seeT); seeT = setTimeout(() => { tryIntro(); if (bar.selPend) checkSelos(); pulseNear(); }, 700); }
+
+    // selos que ficaram prontos depois da abertura (ex.: depois de salvar ou marcar pago)
+    function checkSelos() {
+        if (!bar.sel || bar.intro !== 'done') return;
+        const st0 = selLoad();
+        if (st0 === null) { selSave(new Set(bar.sel.list.filter(s => s.done).map(s => s.id))); renderSelos(); return; } // 1a vez: so guarda
+        const stored = st0;
+        const fresh = bar.sel.list.filter(s => s.done && !stored.has(s.id) && !bar.selWait.has(s.id)).map(s => s.id);
+        if (!fresh.length) return;
+        if (!canSee($('evoCard'))) { bar.selPend = true; if (inView($('evoCard'))) retrySee(); return; }
+        bar.selPend = false; ensureDom();
+        fresh.forEach(id => { bar.selWait.add(id); stored.add(id); }); selSave(stored); renderSelos();
+        fresh.forEach((id, i) => setTimeout(() => lightSelo(id, true), 250 + i * 650));
+    }
+    // "falta pouco": o card brilha dourado duas vezes (uma vez por etapa por sessao)
+    function pulseNear() {
+        const st = bar.st, app = bar.app, card = $('evoCard'); if (!st || !app || !card || bar.intro !== 'done') return;
+        const T = texts(app, st, st.B); if (!T.near) return;
+        const k = st.cur + ':' + T.stage; if (bar.nearDone[k]) return;
+        if (!canSee(card)) { if (inView(card)) retrySee(); return; }
+        bar.nearDone[k] = true; ensureDom();
+        Promise.resolve(glow(card, 'rgba(242,193,78,.55)', 900)).then(() => glow(card, 'rgba(242,193,78,.45)', 900)).catch(() => { });
+    }
+    function startIntro() {
+        if (bar.intro !== 'pending') return;
+        ensureDom();
+        const S = bar.sel, done = S ? S.list.filter(s => s.done).map(s => s.id) : [];
+        const stored = selLoad();
+        bar.selWait = new Set(done);
+        bar.intro = 'running'; renderBar();
+        selSave(new Set([].concat(stored ? Array.from(stored) : [], done)));
+        barTo(bar.tv, bar.tpv);
+        setTimeout(() => sweep($('evoTrack'), 700), 900);
+        done.forEach((id, i) => setTimeout(() => lightSelo(id, !!stored && !stored.has(id)), 420 + i * 170));
+    }
+    function tryIntro() {
+        if (bar.intro !== 'pending' || !bar.app) return;
+        if (!entriesOf(bar.app).length) return; // ainda sem dados: espera chegarem
+        const card = $('evoCard');
+        if (('IntersectionObserver' in window) && !inView(card)) return;
+        if (!canSee(card)) { retrySee(); return; } // tem algo por cima: tenta de novo daqui a pouco
+        startIntro();
+    }
+    let cardIO = null;
+    function watchCard() {
+        const card = $('evoCard'); if (!card || !('IntersectionObserver' in window)) return;
+        if (cardIO) { if (cardIO._el === card) return; cardIO.disconnect(); }
+        cardIO = new IntersectionObserver(es => {
+            if (!es.some(e => e.isIntersecting)) return;
+            tryIntro();
+            if (bar.selPend) checkSelos();
+            pulseNear();
+        }, { threshold: [.35] });
+        cardIO._el = card; cardIO.observe(card);
+    }
 
     // ---------- a Meta antiga sai do app (dados no Firebase ficam intactos) ----------
     P.updateMetaProgress = function () { this.renderEvolution(); };

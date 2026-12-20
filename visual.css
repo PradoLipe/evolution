@@ -798,3 +798,19 @@ body:not(.light-mode) .segmented-control-mini {
 #histList.evo-hist-raf .history-item.pending { box-shadow: var(--evo-hp-pend, none); }
 #histList.evo-hist-raf .history-item.paid::after,
 #histList.evo-hist-raf .history-item.pending::after { left: var(--evo-hs-left, -55%); opacity: var(--evo-hs-op, 0); }
+
+
+/* ============================================================
+   v9.0 · Login no computador igual ao do celular: so o formulario,
+   sem a foto, a ancora e os textos do lado esquerdo.
+   ============================================================ */
+@media (min-width: 761px) {
+  .login-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 20px; gap: 0; background: radial-gradient(ellipse at 50% -10%,rgba(96,152,255,.13),transparent 60%),var(--bg); }
+  .login-story { display: none; }
+  .login-container { max-width: 350px; }
+  .login-hero { margin-bottom: 22px; }
+  .login-voyage-emblem { width: 76px; height: 76px; border-radius: 23px; }
+}
+@media (min-width: 761px) and (max-height: 760px) {
+  .login-screen { justify-content: flex-start; padding-top: 22px; padding-bottom: 22px; }
+}

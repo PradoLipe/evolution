@@ -9,7 +9,7 @@
 //     cristais novos, legiveis tambem no tema claro, com vento suave
 //   - v8.4: neve acumulada no topo do card com a foto
 //   - v8.5: Papai Noel animado sobre o card Total liquido (js/santa.js)
-//   - Treno do Papai Noel cruzando o ceu de tempos em tempos
+//   - (v9.0) Treno com renas cruzando o ceu: REMOVIDO
 //   - Varal de luzinhas sob o cabecalho + gorro no "E" da marca
 //   - Saudacao de boas festas no topo do painel
 //   - 31/12 a partir das 18h: contagem regressiva para o ano novo
@@ -105,10 +105,11 @@
             g.beginPath(); g.arc(m, m, SPR * 0.19, 0, Math.PI * 2); g.fill();
         } else {
             const grd = g.createRadialGradient(m, m, 0, m, m, m);
+            // v9.0: nucleo nitido e halo curto (o halo largo "sujava" o tema escuro)
             grd.addColorStop(0, 'rgba(255,255,255,1)');
-            grd.addColorStop(0.32, 'rgba(255,255,255,0.95)');
-            grd.addColorStop(0.55, 'rgba(225,236,255,0.35)');
-            grd.addColorStop(1, 'rgba(225,236,255,0)');
+            grd.addColorStop(0.24, 'rgba(255,255,255,0.92)');
+            grd.addColorStop(0.36, 'rgba(225,236,255,0.22)');
+            grd.addColorStop(0.5, 'rgba(225,236,255,0)');
             g.fillStyle = grd; g.fillRect(0, 0, SPR, SPR);
         }
         return c;
@@ -119,7 +120,7 @@
         g.translate(m, m);
         g.lineCap = 'round';
         if (light) { g.shadowColor = 'rgba(48, 78, 108, 0.6)'; g.shadowBlur = 5; g.shadowOffsetY = 1; }
-        else { g.shadowColor = 'rgba(200, 225, 255, 0.9)'; g.shadowBlur = 6; }
+        else { g.shadowColor = 'rgba(200, 225, 255, 0.45)'; g.shadowBlur = 3; } // v9.0: brilho mais contido
         g.strokeStyle = '#ffffff';
         for (let k = 0; k < 6; k++) {
             g.save();
@@ -194,25 +195,32 @@
         // vento suave que vai e volta, como rajadas
         const gust = Math.sin(t * 0.11) * 14 + Math.sin(t * 0.37 + 1.3) * 6;
         const boost = light ? 1.12 : 1;
+        // v9.0: no tema escuro so ~55% dos flocos aparecem, os do fundo bem
+        // apagados (profundidade) e so metade dos cristais. Os outros continuam
+        // caindo invisiveis, entao trocar de tema nao "pula" a neve.
+        const nDark = Math.round(xmas.flakes.length * 0.55);
 
         for (let i = 0; i < xmas.flakes.length; i++) {
             const f = xmas.flakes[i];
+            const hide = !light && (i >= nDark || (f.crystal && i % 2 === 1));
             f.y += f.vy * dt;
             f.x += gust * f.wind * dt;
             if (f.x < -20) f.x += W + 40; else if (f.x > W + 20) f.x -= W + 40;
             if (f.y > H + 14) { Object.assign(f, newFlake(false)); continue; }
+            if (hide) { if (f.crystal) f.rot += f.vrot * dt; continue; }
             const x = f.x + Math.sin(t * f.freq + f.phase) * f.sway;
-            ctx.globalAlpha = Math.min(1, f.a * boost);
+            const dim = light ? 1 : (f.crystal ? 0.6 : f.r < 1.8 ? 0.5 : 0.78);
+            ctx.globalAlpha = Math.min(1, f.a * boost * dim);
             if (f.crystal) {
                 f.rot += f.vrot * dt;
-                const s = f.r * 2.9;
+                const s = f.r * (light ? 2.9 : 2.5);
                 ctx.save();
                 ctx.translate(x, f.y);
                 ctx.rotate(f.rot);
                 ctx.drawImage(set.crystal, -s / 2, -s / 2, s, s);
                 ctx.restore();
             } else {
-                const s = light ? f.r * 5 : f.r * 4.4;
+                const s = light ? f.r * 5 : f.r * 3.6;
                 ctx.drawImage(set.dot, x - s / 2, f.y - s / 2, s, s);
             }
         }
@@ -238,6 +246,7 @@
 
     // ---- treno ----
     function launchSleigh() {
+        return; // v9.0: treno removido
         if (!xmas.on || !xmas.sleigh || xmas.sleighState || !xmas.santaPhase) return;
         const W = xmas.w || window.innerWidth;
         const H = xmas.h || window.innerHeight;
@@ -442,12 +451,8 @@
         if (!xmas.on) return;
         if (on) {
             addSanta();
-            scheduleSleigh(false);
         } else {
             removeSanta();
-            clearTimeout(xmas.sleighTimer);
-            xmas.sleighState = null;
-            if (xmas.sleigh) xmas.sleigh.style.display = 'none';
         }
     }
 
@@ -477,6 +482,7 @@
             xmas.mode = mode;
             xmas.santaPhase = opts.santa !== false;
             xmas.on = true;
+            document.body.classList.add('evo-xmas-on');
             const layer = mode === 'login' ? ' evo-login-layer' : '';
             const c = document.createElement('canvas');
             c.className = 'evo-snow' + layer;
@@ -485,13 +491,7 @@
             xmas.canvas = c;
             xmas.ctx = c.getContext('2d');
             buildSprites();
-            const sl = document.createElement('div');
-            sl.className = 'evo-sleigh' + layer;
-            sl.setAttribute('aria-hidden', 'true');
-            sl.innerHTML = SLEIGH_SVG;
-            sl.style.display = 'none';
-            document.body.appendChild(sl);
-            xmas.sleigh = sl;
+            // v9.0: treno com renas cruzando a tela removido
             sizeCanvas();
             xmas.onResize = () => { if (xmas.on) sizeCanvas(); };
             window.addEventListener('resize', xmas.onResize);
@@ -504,13 +504,13 @@
             if (opts.greeting !== false) addGreeting(opts.userName);
             xmas.last = 0;
             xmas.rafId = raf(drawFrame);
-            if (xmas.santaPhase) scheduleSleigh(true);
         } catch (e) { /* silencioso */ }
     }
 
     function stopChristmas() {
         try {
             xmas.on = false;
+            document.body.classList.remove('evo-xmas-on');
             if (xmas.rafId) caf(xmas.rafId);
             clearTimeout(xmas.sleighTimer);
             clearInterval(xmas.garlandTimer);

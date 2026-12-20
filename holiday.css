@@ -118,3 +118,16 @@ body.evo-month-raised .dashboard-title-row .month-input-compact { min-height: 30
    ao tocar nele) fica mais longe da cabeca do Papai Noel. */
 body.evo-month-raised .dashboard-heading { position: relative; }
 body.evo-month-raised .dashboard-title-row > .month-selector-inline { position: absolute; right: 0; top: -11px; margin: 0; z-index: 2; }
+
+
+/* ============================================================
+   v9.0 · Natal mais limpo no tema escuro + toques dourados
+   ============================================================ */
+/* luzinhas: brilho menor no escuro (antes estourava sobre o fundo preto) */
+body:not(.light-mode) .evo-garland i { opacity: .2; }
+body:not(.light-mode) .evo-garland i.on { opacity: .9; box-shadow: 0 0 4px 0 var(--c), 0 0 9px 1px color-mix(in srgb, var(--c) 28%, transparent); }
+/* toque dourado: fio fino em volta dos icones das secoes e no card Sua evolucao */
+body.evo-xmas-on .section-icon { box-shadow: 0 0 0 1px rgba(216, 189, 131, .38), 0 0 12px rgba(216, 189, 131, .12); }
+body.evo-xmas-on.light-mode .section-icon { box-shadow: 0 0 0 1px rgba(176, 140, 70, .4); }
+body.evo-xmas-on .evo-card { border-color: rgba(216, 189, 131, .32); }
+body.evo-xmas-on.light-mode .evo-card { border-color: rgba(176, 140, 70, .35); }

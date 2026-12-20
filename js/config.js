@@ -3,7 +3,7 @@
     // ============================================
 
         // Versao do App
-    window.EVOLUTION_APP_VERSION = 'V8.9';
+    window.EVOLUTION_APP_VERSION = 'V9.0';
 
 // Configuracao Firebase
     const firebaseConfig = {
